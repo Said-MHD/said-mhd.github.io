@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  certifications, education, experience, faq, kpis, languages, leadership, profile, projects, skills, ui,
+  certifications, education, experience, faq, kpis, langStats, languages, leadership, profile, projects, skills, ui,
   type Lang, type Project, type T,
 } from "./data";
+import { examples, run, type Result } from "./sql";
 
 const SECTIONS = ["home", "projects", "experience", "certs", "skills", "contact"] as const;
 type Section = (typeof SECTIONS)[number];
@@ -162,14 +163,10 @@ export default function App() {
         <section id="home" className="hero">
           <div className="console">
             <div className="console-bar"><span className="dot r" /><span className="dot y" /><span className="dot g" /><span className="console-title">said.sql — PostgreSQL 16</span></div>
-            <pre className="query"><span className="prompt">said=#</span> {sqlDone ? <SqlLine text={sql} /> : <Typed text={sql} onDone={() => setSqlDone(true)} />}</pre>
-            <div className={"result" + (sqlDone ? " show" : "")}>
-              <table>
-                <thead><tr><th>name</th><th>role</th><th>location</th><th>status</th></tr></thead>
-                <tbody><tr><td>{profile.name}</td><td>{L(profile.role)}</td><td>{L(profile.location)}</td><td><span className="pill ok">● {lang === "fr" ? "disponible" : "available"}</span></td></tr></tbody>
-              </table>
-              <div className="rows">{L(ui.rows)}</div>
-            </div>
+            {!sqlDone
+              ? <pre className="query"><span className="prompt">said=#</span> <Typed text={sql} onDone={() => setSqlDone(true)} /></pre>
+              : <Console lang={lang} first={sql} />}
+            {!sqlDone && <div className="result" />}
           </div>
 
           <div className="hero-text">
@@ -260,6 +257,7 @@ export default function App() {
         {/* ───────── COMPÉTENCES ───────── */}
         <section id="skills">
           <SectionHead file={FILES.skills} title={L(ui.nav.skills)} />
+          <LangChart lang={lang} />
           <div className="skills">
             {skills.map((g) => (
               <div key={g.group.en} className="card">
@@ -294,6 +292,81 @@ function useReveal() {
     els.forEach((el) => { el.classList.add("reveal"); io.observe(el); });
     return () => io.disconnect();
   }, []);
+}
+
+// La console : la première requête montre le profil, ensuite le visiteur interroge les données.
+function Console({ lang, first }: { lang: Lang; first: string }) {
+  const [q, setQ] = useState("");
+  const [ran, setRan] = useState<{ q: string; r: Result } | null>(null);
+  const [hist, setHist] = useState<string[]>([]);
+  const [h, setH] = useState(-1);
+  const exec = (text: string) => {
+    if (!text.trim()) return;
+    setRan({ q: text, r: run(text, lang) });
+    setHist((x) => [text, ...x.filter((y) => y !== text)].slice(0, 20));
+    setH(-1); setQ("");
+  };
+  return (
+    <>
+      <pre className="query"><span className="prompt">said=#</span> <SqlLine text={ran ? ran.q : first} /></pre>
+      <div className="result show" aria-live="polite">
+        {!ran && (
+          <>
+            <table>
+              <thead><tr><th>name</th><th>role</th><th>location</th><th>status</th></tr></thead>
+              <tbody><tr><td>{profile.name}</td><td>{profile.role[lang]}</td><td>{profile.location[lang]}</td><td><span className="pill ok">● {lang === "fr" ? "disponible" : "available"}</span></td></tr></tbody>
+            </table>
+            <div className="rows">{ui.rows[lang]}</div>
+          </>
+        )}
+        {ran?.r.kind === "rows" && (
+          <>
+            <div className="scroll-x"><table>
+              <thead><tr>{ran.r.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+              <tbody>{ran.r.rows.map((row, i) => <tr key={i}>{ran.r.kind === "rows" && ran.r.columns.map((c) => <td key={c}>{String(row[c])}</td>)}</tr>)}</tbody>
+            </table></div>
+            <div className="rows">{ran.r.rows.length === 0 ? ui.noRows[lang] : `${ran.r.rows.length} ${lang === "fr" ? (ran.r.rows.length > 1 ? "lignes" : "ligne") : (ran.r.rows.length > 1 ? "rows" : "row")}`} · {ran.r.ms.toFixed(3).replace(".", lang === "fr" ? "," : ".")} s</div>
+          </>
+        )}
+        {ran?.r.kind === "error" && <div className="sql-err"><b>{ran.r.message}</b>{ran.r.hint && <span>{ran.r.hint}</span>}</div>}
+        {ran?.r.kind === "info" && <div className="rows">{ran.r.message}</div>}
+      </div>
+      <form className="sql-input" onSubmit={(e) => { e.preventDefault(); exec(q); }}>
+        <span className="prompt">said=#</span>
+        <input value={q} onChange={(e) => setQ(e.target.value)} spellCheck={false} autoComplete="off" autoCapitalize="off"
+          placeholder={ui.tryIt[lang]} aria-label={ui.tryIt[lang]}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowUp" && hist.length) { e.preventDefault(); const n = Math.min(hist.length - 1, h + 1); setH(n); setQ(hist[n]); }
+            if (e.key === "ArrowDown" && h >= 0) { e.preventDefault(); const n = h - 1; setH(n); setQ(n >= 0 ? hist[n] : ""); }
+          }} />
+        <button className="btn small" type="submit">{ui.run[lang]} ↵</button>
+      </form>
+      <div className="examples">
+        {examples.map((x) => <button key={x} type="button" onClick={() => exec(x)}>{x.replace(/;$/, "")}</button>)}
+      </div>
+    </>
+  );
+}
+
+// Un seul message : la part de chaque langage. Barres triées, partent de zéro, une couleur d'accent.
+function LangChart({ lang }: { lang: Lang }) {
+  const [ref, seen] = useInView<HTMLDivElement>();
+  const max = Math.max(...langStats.items.map((i) => i.pct));
+  return (
+    <figure className="chart card" ref={ref}>
+      <figcaption><h3>{ui.chartTitle[lang]}</h3><p className="dim">{ui.chartSub[lang]}</p></figcaption>
+      <div className="bars" role="list">
+        {langStats.items.map((it, i) => (
+          <div className="bar-row" role="listitem" key={it.name}>
+            <span className="bar-name">{it.name}</span>
+            <span className="bar-track"><span className={"bar-fill" + (i === 0 ? " hot" : "")} style={{ width: seen ? `${(it.pct / max) * 100}%` : "0%" }} /></span>
+            <span className="bar-val">{it.pct.toLocaleString(lang === "fr" ? "fr-FR" : "en-US", { minimumFractionDigits: 1 })} %</span>
+          </div>
+        ))}
+      </div>
+      <p className="chart-src">{ui.chartSource[lang]}</p>
+    </figure>
+  );
 }
 
 function SectionHead({ file, title }: { file: string; title: string }) {

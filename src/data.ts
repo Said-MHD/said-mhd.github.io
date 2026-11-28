@@ -95,7 +95,7 @@ export const projects: Project[] = [
     links: [{ label: "GitHub", href: "https://github.com/Said-MHD/github-bot" }],
   },
   {
-    id: "wakkel", year: "2024", title: "Wakkel Food",
+    id: "wakkel", year: "2023", title: "Wakkel Food",
     kind: t("Application web dynamique", "Dynamic web application"),
     oneLiner: t("Plateforme de restauration avec espace d'administration et système de réservation.", "Restaurant platform with an admin panel and a booking system."),
     stack: ["Symfony", "PHP", "Twig", "MySQL", "JavaScript"],
@@ -186,6 +186,19 @@ export const skills: { group: T; items: string[] }[] = [
   { group: t("Qualité & sécurité", "Quality & security"), items: ["Pytest", "Playwright", "RBAC", "Audit trail", "OpenAPI"] },
 ];
 
+// Répartition réelle du code dans mes dépôts (API GitHub, 28/11/2026, 13 dépôts personnels hors forks).
+export const langStats = {
+  date: "2026-11-28", repos: 13, totalBytes: 10266363,
+  items: [
+    { name: "Python", bytes: 6420849, pct: 62.5 },
+    { name: "TypeScript", bytes: 2331704, pct: 22.7 },
+    { name: "JavaScript", bytes: 1261257, pct: 12.3 },
+    { name: "CSS", bytes: 102425, pct: 1.0 },
+    { name: "PowerShell", bytes: 61300, pct: 0.6 },
+    { name: "Autres / Other", bytes: 88828, pct: 0.9 },
+  ],
+};
+
 export const languages: { name: T; level: T }[] = [
   { name: t("Arabe", "Arabic"), level: t("Langue maternelle", "Native") },
   { name: t("Français", "French"), level: t("B2", "B2") },
@@ -221,4 +234,9 @@ export const ui = {
   contactText: t("Un stage, un poste, un projet de données à fiabiliser ? Je réponds sous 24 h.", "An internship, a role, a data project to make reliable? I reply within 24 h."),
   copy: t("Copier l'email", "Copy email"), copied: t("Copié ✓", "Copied ✓"), built: t("Conçu et développé par Said Mhamdi · React + TypeScript", "Designed and built by Said Mhamdi · React + TypeScript"),
   undated: t("non daté", "undated"), filter: t("Tous", "All"),
+  tryIt: t("À toi : tape une requête et appuie sur Entrée", "Your turn: type a query and press Enter"),
+  run: t("Exécuter", "Run"), noRows: t("0 ligne", "0 rows"),
+  chartTitle: t("Python porte près des deux tiers de mon code", "Python carries nearly two thirds of my code"),
+  chartSub: t("Part de chaque langage dans mes dépôts GitHub, en % du code", "Share of each language across my GitHub repositories, % of code"),
+  chartSource: t("Source : API GitHub, 28/11/2026 · 13 dépôts personnels hors forks · 10,3 Mo de code", "Source: GitHub API, 2026-11-28 · 13 personal repos, forks excluded · 10.3 MB of code"),
 };

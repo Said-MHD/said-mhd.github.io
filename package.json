@@ -1,25 +1,27 @@
 {
-    "name":  "said-mhamdi-portfolio",
-    "private":  true,
-    "version":  "1.0.0",
-    "type":  "module",
-    "scripts":  {
-                    "dev":  "vite",
-                    "build":  "tsc -b \u0026\u0026 vite build \u0026\u0026 vite build --ssr src/entry-server.tsx --outDir dist-ssr --emptyOutDir \u0026\u0026 node scripts/prerender.mjs",
-                    "preview":  "vite preview"
-                },
-    "dependencies":  {
-                         "@fontsource-variable/bricolage-grotesque":  "^5.3.0",
-                         "@fontsource/ibm-plex-sans":  "^5.3.0",
-                         "@fontsource/jetbrains-mono":  "^5.3.0",
-                         "react":  "^19.1.0",
-                         "react-dom":  "^19.1.0"
-                     },
-    "devDependencies":  {
-                            "@types/react":  "^19.1.0",
-                            "@types/react-dom":  "^19.1.0",
-                            "@vitejs/plugin-react":  "^5.0.0",
-                            "typescript":  "~5.8.3",
-                            "vite":  "^7.0.0"
-                        }
+    "name": "said-mhamdi-portfolio",
+    "private": true,
+    "version": "1.0.0",
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr --emptyOutDir && node scripts/prerender.mjs",
+        "preview": "vite preview",
+        "test:sql": "node scripts/test-sql.mjs"
+    },
+    "dependencies": {
+        "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+        "@fontsource/ibm-plex-sans": "^5.3.0",
+        "@fontsource/jetbrains-mono": "^5.3.0",
+        "react": "^19.1.0",
+        "react-dom": "^19.1.0"
+    },
+    "devDependencies": {
+        "@types/react": "^19.1.0",
+        "@types/react-dom": "^19.1.0",
+        "@vitejs/plugin-react": "^5.0.0",
+        "playwright": "^1.65.1",
+        "typescript": "~5.8.3",
+        "vite": "^7.0.0"
+    }
 }
