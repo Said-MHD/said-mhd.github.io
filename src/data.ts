@@ -29,16 +29,16 @@ export const kpis: { value: number; suffix?: string; label: T; source: T }[] = [
 export type Project = {
   id: string; title: string; kind: T; year: string; oneLiner: T; stack: string[];
   metrics: { v: string; l: T }[]; challenge: T; role: T; decisions: T[]; result: T;
-  links: { label: string; href: string }[]; featured?: boolean; private?: boolean;
+  links: { label: string; href: string }[]; featured?: boolean; private?: boolean; madeAt: string;
 };
 
 export const projects: Project[] = [
   {
-    id: "dscs", featured: true, private: true, year: "2026",
+    id: "dscs", featured: true, private: true, year: "2026", madeAt: "Tukhnanutha",
     title: "DSCS · Tukhnanutha Dashboard",
     kind: t("Projet de fin d'études · Plateforme de supervision", "Final-year project · Supervision platform"),
     oneLiner: t("Le cockpit stratégique d'un groupe : entités, KPI, finance, risques, conformité, audit.", "A group's strategic cockpit: entities, KPIs, finance, risk, compliance, audit."),
-    stack: ["FastAPI", "PostgreSQL 16", "SQLAlchemy 2", "Alembic", "Next.js 16", "React 19", "TypeScript", "Docker", "Caddy"],
+    stack: ["FastAPI", "PostgreSQL 16", "SQLAlchemy 2", "Alembic", "Next.js 16", "React 19", "TypeScript", "Docker", "Caddy", "Playwright", "OpenAPI"],
     metrics: [
       { v: "3 841", l: t("tests backend", "backend tests") },
       { v: "126", l: t("tests de bout en bout (Playwright)", "end-to-end tests (Playwright)") },
@@ -60,7 +60,7 @@ export const projects: Project[] = [
     links: [],
   },
   {
-    id: "saidsense", featured: true, private: true, year: "2026",
+    id: "saidsense", featured: true, private: true, year: "2026", madeAt: "Personnel",
     title: "SaidSense",
     kind: t("IA appliquée · Outil personnel", "Applied AI · Personal tool"),
     oneLiner: t("Un copilote de réunion qui entend la question, en français ou en derja, et propose une réponse vérifiée dans le code.", "A meeting copilot that hears the question, in French or Tunisian Arabic, and suggests an answer checked against the code."),
@@ -83,7 +83,7 @@ export const projects: Project[] = [
     links: [],
   },
   {
-    id: "github-bot", year: "2026", title: "GitHub Workflow Bot",
+    id: "github-bot", year: "2026", madeAt: "Personnel", title: "GitHub Workflow Bot",
     kind: t("Outil développeur · CLI", "Developer tooling · CLI"),
     oneLiner: t("Génère un squelette de projet Python, propose des messages de commit et les commandes Git exactes.", "Generates a Python project skeleton, suggests commit messages and the exact Git commands."),
     stack: ["Python", "Conventional Commits", "CLI"],
@@ -95,7 +95,7 @@ export const projects: Project[] = [
     links: [{ label: "GitHub", href: "https://github.com/Said-MHD/github-bot" }],
   },
   {
-    id: "wakkel", year: "2023", title: "Wakkel Food",
+    id: "wakkel", year: "2023", madeAt: "ESPRIT", title: "Wakkel Food",
     kind: t("Application web dynamique", "Dynamic web application"),
     oneLiner: t("Plateforme de restauration avec espace d'administration et système de réservation.", "Restaurant platform with an admin panel and a booking system."),
     stack: ["Symfony", "PHP", "Twig", "MySQL", "JavaScript"],
@@ -106,7 +106,7 @@ export const projects: Project[] = [
     links: [{ label: "GitHub", href: "https://github.com/Said-MHD/Wakkel_Food" }],
   },
   {
-    id: "pidev", year: "2024", title: "PiDev · Web & Desktop",
+    id: "pidev", year: "2024", madeAt: "ESPRIT", title: "PiDev · Web & Desktop",
     kind: t("Système de gestion multi-plateforme", "Multi-platform management system"),
     oneLiner: t("Système de gestion web et bureau avec tableaux de bord statistiques et recherche intelligente.", "Web and desktop management system with statistical dashboards and smart search."),
     stack: ["Java", "JavaFX", "Symfony", "MySQL"],
@@ -117,7 +117,7 @@ export const projects: Project[] = [
     links: [{ label: "GitHub", href: "https://github.com/Said-MHD/PiDev-javaFx" }],
   },
   {
-    id: "organizer", year: "2026", title: "Smart File Organizer",
+    id: "organizer", year: "2026", madeAt: "Personnel", title: "Smart File Organizer",
     kind: t("Automatisation · CLI", "Automation · CLI"),
     oneLiner: t("Range automatiquement un dossier en désordre par catégories, sans écraser de doublon.", "Automatically sorts a messy folder into categories, duplicate-safe."),
     stack: ["Python"], metrics: [],
@@ -129,11 +129,12 @@ export const projects: Project[] = [
   },
 ];
 
-export const experience: { when: string; title: T; org: string; place: T; points: T[] }[] = [
+export const experience: { when: string; title: T; org: string; place: T; points: T[]; stack: string[] }[] = [
   {
     when: "2026", title: t("Projet de fin d'études · Ingénieur full-stack & data", "Final-year project · Full-stack & data engineer"), org: "Tukhnanutha",
     place: t("Tunisie", "Tunisia"),
     points: [t("Conception et livraison de DSCS, la plateforme de supervision stratégique du groupe.", "Designed and shipped DSCS, the group's strategic supervision platform.")],
+    stack: ["FastAPI", "PostgreSQL", "Next.js", "TypeScript", "Docker"],
   },
   {
     when: "07/2025 – 09/2025", title: t("Stagiaire développement logiciel & IA", "Software & AI Development Intern"), org: "ALLIANCE Tunisia",
@@ -143,6 +144,7 @@ export const experience: { when: string; title: T; org: string; place: T; points
       t("Fonctionnalités full-stack, flux Git / GitLab.", "Full-stack features, Git / GitLab workflows."),
       t("Déploiement cloud avec AWS Chalice et Docker.", "Cloud deployment with AWS Chalice and Docker."),
     ],
+    stack: ["Python", "AWS Chalice", "Docker", "GitLab"],
   },
   {
     when: "07/2023 – 09/2023", title: t("Assistant administratif & données", "Administrative & Data Assistant"), org: "ESPRIT",
@@ -151,11 +153,13 @@ export const experience: { when: string; title: T; org: string; place: T; points
       t("Gestion et validation de gros volumes de données étudiantes.", "Managed and validated large volumes of student data."),
       t("Coordination entre services académiques et financiers ; reporting structuré.", "Coordinated academic and finance departments; structured reporting."),
     ],
+    stack: ["Data Analysis", "Reporting"],
   },
   {
     when: "07/2022 – 08/2022", title: t("Stagiaire opérations bancaires", "Banking Operations Intern"), org: "Banque Nationale Agricole (BNA)",
     place: t("Sidi Bouzid, Tunisie", "Sidi Bouzid, Tunisia"),
     points: [t("Création d'un outil interne de suivi des demandes.", "Built an internal request-tracking tool."), t("Gestion des comptes et des transactions clients.", "Managed customer accounts and transactions.")],
+    stack: [],
   },
 ];
 
@@ -185,19 +189,6 @@ export const skills: { group: T; items: string[] }[] = [
   { group: t("IA", "AI"), items: ["Whisper", "LLM", "Python ML"] },
   { group: t("Qualité & sécurité", "Quality & security"), items: ["Pytest", "Playwright", "RBAC", "Audit trail", "OpenAPI"] },
 ];
-
-// Répartition réelle du code dans mes dépôts (API GitHub, 28/11/2026, 13 dépôts personnels hors forks).
-export const langStats = {
-  date: "2026-11-28", repos: 13, totalBytes: 10266363,
-  items: [
-    { name: "Python", bytes: 6420849, pct: 62.5 },
-    { name: "TypeScript", bytes: 2331704, pct: 22.7 },
-    { name: "JavaScript", bytes: 1261257, pct: 12.3 },
-    { name: "CSS", bytes: 102425, pct: 1.0 },
-    { name: "PowerShell", bytes: 61300, pct: 0.6 },
-    { name: "Autres / Other", bytes: 88828, pct: 0.9 },
-  ],
-};
 
 export const languages: { name: T; level: T }[] = [
   { name: t("Arabe", "Arabic"), level: t("Langue maternelle", "Native") },
@@ -234,9 +225,17 @@ export const ui = {
   contactText: t("Un stage, un poste, un projet de données à fiabiliser ? Je réponds sous 24 h.", "An internship, a role, a data project to make reliable? I reply within 24 h."),
   copy: t("Copier l'email", "Copy email"), copied: t("Copié ✓", "Copied ✓"), built: t("Conçu et développé par Said Mhamdi · React + TypeScript", "Designed and built by Said Mhamdi · React + TypeScript"),
   undated: t("non daté", "undated"), filter: t("Tous", "All"),
+  featured: t("Projets phares", "Featured projects"), allProjects: t("Tous les projets", "All projects"),
+  archive: t("Archive", "Archive"), archiveSub: t("Tous mes projets, du plus récent au plus ancien.", "All my projects, newest first."),
+  year: t("Année", "Year"), project: t("Projet", "Project"), madeAt: t("Réalisé chez", "Made at"), builtWith: t("Technologies", "Built with"), link: t("Lien", "Link"),
+  usedIn: t("Utilisé dans", "Used in"), skillsSub: t("Pas de jauges ni de pourcentages : chaque compétence renvoie à un projet ou une expérience réels.", "No gauges, no percentages: each skill points to a real project or job."),
+  back: t("Retour aux projets", "Back to projects"), next: t("Projet suivant", "Next project"), prev: t("Projet précédent", "Previous project"),
+  notFound: t("Cette page n'existe pas.", "This page doesn't exist."), home: t("Retour à l'accueil", "Back home"),
+  lastCerts: t("Dernières certifications", "Latest certifications"), seeAll: t("Tout voir", "See all"),
+  ctaBand: t("Un poste, un stage ou un projet de données ?", "A role, an internship or a data project?"),
+  journeySub: t("Stages, projet de fin d'études, formation et engagement associatif.", "Internships, final-year project, education and student leadership."),
+  certsSub: t("Chaque certificat a son PDF ; AWS est vérifiable en ligne.", "Each certificate has its PDF; AWS is verifiable online."),
+  projectsSub: t("Des études de cas : le défi, mon rôle, mes décisions et le résultat.", "Case studies: the challenge, my role, my decisions and the result."),
   tryIt: t("À toi : tape une requête et appuie sur Entrée", "Your turn: type a query and press Enter"),
   run: t("Exécuter", "Run"), noRows: t("0 ligne", "0 rows"),
-  chartTitle: t("Python porte près des deux tiers de mon code", "Python carries nearly two thirds of my code"),
-  chartSub: t("Part de chaque langage dans mes dépôts GitHub, en % du code", "Share of each language across my GitHub repositories, % of code"),
-  chartSource: t("Source : API GitHub, 28/11/2026 · 13 dépôts personnels hors forks · 10,3 Mo de code", "Source: GitHub API, 2026-11-28 · 13 personal repos, forks excluded · 10.3 MB of code"),
 };

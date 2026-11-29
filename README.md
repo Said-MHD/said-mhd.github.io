@@ -6,7 +6,9 @@ Un portfolio pensé comme un outil de données : l'accueil exécute une requête
 
 ## Ce qu'il contient
 - **Une vraie console SQL** : après l'animation, le visiteur interroge mes données (`SELECT title FROM projects WHERE stack LIKE '%FastAPI%'`, `\dt`…). Moteur maison en lecture seule, erreurs au format PostgreSQL.
-- **Un graphique honnête** de la répartition des langages dans mes dépôts (API GitHub), avec un titre qui conclut et sa source.
+- **Plusieurs pages**, chacune avec sa vraie adresse : `/projects`, `/projects/dscs`, `/journey`, `/certifications`, `/skills`, `/contact`. Toutes sont pré-rendues, avec leur titre et leur description pour les moteurs de recherche.
+- **Une page par étude de cas**, avec projet précédent / suivant, et une **archive** de tous les projets sous forme de tableau.
+- **Des compétences prouvées par l'usage** : chaque compétence renvoie au projet ou à l'expérience où elle a servi. Aucune jauge ni pourcentage.
 - Projets en **études de cas** : défi, rôle, décisions clés, résultat, chiffres mesurés.
 - **Certifications** sous forme de table, avec le PDF et le lien de vérification (Credly).
 - Parcours, formation, engagement associatif, langues.
@@ -25,7 +27,7 @@ npm run dev        # http://localhost:5173
 npm run build      # vérification TypeScript + construction + pré-rendu
 npm run preview
 ```
-Tests : `npm run test:sql` (moteur SQL, 26 cas, lancé aussi avant chaque déploiement) et `node scripts/e2e.mjs` (parcours réel dans un navigateur, ordinateur + mobile).
+Tests : `npm run test:sql` (moteur SQL, 26 cas, lancé aussi avant chaque déploiement) et `node scripts/e2e.mjs` (parcours réel dans un navigateur sur ordinateur et mobile : 44 vérifications).
 Audit : `powershell -File scripts/audit.ps1` (Lighthouse avec le Chromium de Playwright).
 Le contenu est dans `src/data.ts` (FR et EN côte à côte). Chaque push sur `main` republie le site (GitHub Actions).
 

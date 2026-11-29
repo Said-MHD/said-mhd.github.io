@@ -9,7 +9,7 @@ import "@fontsource/jetbrains-mono/latin-700.css";
 import "./styles.css";
 
 const root = document.getElementById("root")!;
-const app = <StrictMode><App /></StrictMode>;
+const app = <StrictMode><App url={location.pathname} /></StrictMode>;
 // la page est pré-rendue à la construction : React s'y raccroche au lieu de tout redessiner
 if (root.firstElementChild) hydrateRoot(root, app);
 else createRoot(root).render(app);

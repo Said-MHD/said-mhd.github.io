@@ -27,8 +27,11 @@ r = rows("SELECT name FROM certifications WHERE date >= '2025-01-01' AND issuer 
 check("AND + dates", Array.isArray(r) && r.length === 0, "AWS s'écrit Amazon Web Services : 0 attendu");
 r = rows("SELECT name FROM certifications WHERE issuer LIKE '%amazon%'");
 check("LIKE insensible à la casse", Array.isArray(r) && r.length === 1);
-r = rows("SELECT language FROM languages ORDER BY share_pct DESC LIMIT 1");
-check("LIMIT 1 = Python", Array.isArray(r) && r.length === 1 && r[0].language === "Python");
+r = rows("SELECT title FROM projects ORDER BY year ASC LIMIT 1");
+check("LIMIT 1 = le plus ancien (Wakkel Food)", Array.isArray(r) && r.length === 1 && r[0].title === "Wakkel Food");
+r = rows("SELECT title FROM projects WHERE made_at = 'ESPRIT'");
+check("projets ESPRIT", Array.isArray(r) && r.length === 2);
+check("plus de table en pourcentages", run("SELECT * FROM languages", "fr").kind === "error");
 r = rows("SELECT role FROM experience", "en");
 check("version anglaise", Array.isArray(r) && r.some((x) => /Intern/.test(x.role)));
 r = rows("SELECT * FROM projects WHERE year = 1999");
@@ -44,8 +47,8 @@ err("SELECT * FROM salary", /permission refusée/);
 err("SELEC * FROM projects", /syntaxe/);
 err("SELECT * FROM projects WHERE year ~ 3", /WHERE/);
 check("vide = aide", run("   ", "fr").kind === "info");
-check("\\dt liste 5 tables", rows("\\dt").length === 5);
-check("SHOW TABLES", rows("show tables;").length === 5);
+check("\\dt liste 4 tables", rows("\\dt").length === 4);
+check("SHOW TABLES", rows("show tables;").length === 4);
 
 console.log(`\n${ok} OK, ${ko} échec(s)`);
 process.exit(ko ? 1 : 0);

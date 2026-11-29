@@ -1,6 +1,6 @@
 // Mini moteur SQL en lecture seule sur les données du portfolio.
 // SELECT cols FROM table [WHERE a op v [AND ...]] [ORDER BY col [ASC|DESC]] [LIMIT n] ; \dt ; HELP
-import { certifications, experience, langStats, projects, skills, type Lang } from "./data";
+import { certifications, experience, projects, skills, type Lang } from "./data";
 
 export type Row = Record<string, string | number>;
 export type Result =
@@ -10,11 +10,10 @@ export type Result =
 
 function tables(lang: Lang): Record<string, Row[]> {
   return {
-    projects: projects.map((p) => ({ title: p.title, kind: p.kind[lang], year: Number(p.year), stack: p.stack.join(", ") })),
+    projects: projects.map((p) => ({ title: p.title, year: Number(p.year), made_at: p.madeAt, stack: p.stack.join(", ") })),
     certifications: certifications.map((c) => ({ name: c.name, issuer: c.issuer, date: c.date || "—" })),
     experience: experience.map((e) => ({ period: e.when, role: e.title[lang], company: e.org })),
     skills: skills.flatMap((g) => g.items.map((s) => ({ category: g.group[lang], skill: s }))),
-    languages: langStats.items.map((l) => ({ language: l.name, share_pct: l.pct, kilobytes: Math.round(l.bytes / 1024) })),
   };
 }
 
@@ -104,7 +103,7 @@ export const examples = [
   "SELECT title, year, stack FROM projects ORDER BY year DESC;",
   "SELECT * FROM certifications ORDER BY date DESC;",
   "SELECT title FROM projects WHERE stack LIKE '%FastAPI%';",
-  "SELECT * FROM languages ORDER BY share_pct DESC LIMIT 3;",
+  "SELECT company, role FROM experience;",
   "SELECT skill FROM skills WHERE category LIKE '%BI%';",
   "\\dt",
 ];
