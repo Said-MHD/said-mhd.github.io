@@ -8,6 +8,7 @@ import {
 } from "./data";
 import { examples, run, type Result } from "./sql";
 import { Link, Router, clean, useRoute } from "./router";
+import { Ambient, Art, Boot, TrophyToast, hue, setSound, sfx, unlock } from "./fx";
 
 const tt = (fr: string, en: string): T => ({ fr, en });
 
@@ -69,22 +70,8 @@ function Icon({ n, s = 18 }: { n: string; s?: number }) {
 // ───────────────────────── outils ─────────────────────────
 const madeAt = (m: string, lang: Lang) =>
   m === "Personnel" ? (lang === "fr" ? "Personnel" : "Personal") : m === "Équipe" ? (lang === "fr" ? "Projet d'équipe" : "Team project") : m;
-function hue(id: string) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
 const short = (p: Project) => p.title.split(" · ")[0];
 const ORDER = [...projects].sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || Number(b.year) - Number(a.year));
-
-/** Jaquette d'un projet : couleur propre au projet, initiales et petit graphique — pas d'image empruntée. */
-function Art({ p, big }: { p: Project; big?: boolean }) {
-  const h = hue(p.id);
-  let s = h + 7; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
-  const bars = Array.from({ length: big ? 16 : 7 }, () => 18 + Math.round(r() * 70));
-  return (
-    <span className={"art" + (big ? " big" : "")} style={{ ["--h" as string]: h }} aria-hidden="true">
-      <svg viewBox={`0 0 ${bars.length * 10} 100`} preserveAspectRatio="none">{bars.map((b, i) => <rect key={i} x={i * 10 + 2} y={100 - b} width="6" height={b} rx="1" />)}</svg>
-      {!big && <b>{short(p).replace(/[^A-Za-zÀ-ÿ0-9 ]/g, "").split(" ").map((w) => w[0]).join("").slice(0, 3)}</b>}
-    </span>
-  );
-}
 
 function useStored<V extends string>(key: string, initial: V): [V, (v: V) => void] {
   const [v, setV] = useState<V>(initial);
@@ -103,7 +90,10 @@ function Console() {
   const { path } = useRoute();
   const [lang, setLang] = useStored<Lang>("lang", "fr");
   const [clock, setClock] = useState("");
+  const [sound, setSoundPref] = useStored<"on" | "off">("sound", "on");
+  const [intro, setIntro] = useState(0);
   const fr = lang === "fr";
+  useEffect(() => { setSound(sound === "on"); }, [sound]);
   const L = (x: T) => x[lang];
   const proj = projects.find((p) => path === `/projects/${p.id}`);
   const tab = proj ? "library" : TABS.find((t) => t.path === path)?.id;
@@ -117,12 +107,18 @@ function Console() {
 
   return (
     <div className="console">
+      <Ambient />
+      <Boot lang={lang} onDone={() => { setIntro((k) => k + 1); window.setTimeout(() => unlock("start"), 900); }} />
+      <TrophyToast lang={lang} />
       <a className="skip" href="#ecran">{fr ? "Aller au contenu" : "Skip to content"}</a>
       <header className="topbar">
         <nav className="tabs" aria-label={fr ? "Menu principal" : "Main menu"}>
           {TABS.map((t) => <Link key={t.id} to={t.path} className={"tab" + (tab === t.id ? " on" : "")} aria-current={path === t.path ? "page" : undefined}>{L(t.title)}</Link>)}
         </nav>
         <div className="status">
+          <button className="sbtn icon-only" onClick={() => { setSoundPref(sound === "on" ? "off" : "on"); }} aria-label={sound === "on" ? (fr ? "Couper le son" : "Mute") : (fr ? "Activer le son" : "Unmute")} aria-pressed={sound === "on"}>
+            <svg className="icon" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" />{sound === "on" ? <path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" /> : <path d="M17 9l5 6M22 9l-5 6" />}</svg>
+          </button>
           <button className="sbtn" onClick={() => setLang(fr ? "en" : "fr")} aria-label={fr ? "EN · Switch to English" : "FR · Passer en français"}>{fr ? "EN" : "FR"}</button>
           <Link to="/profile" className="me" aria-label={fr ? "Profil de Said" : "Said's profile"}><img src="/avatar.webp" alt="" width={34} height={34} /></Link>
           <span className="clock" aria-hidden="true">{clock}</span>
@@ -130,7 +126,7 @@ function Console() {
       </header>
       <main id="ecran" tabIndex={-1} key={path} className="screen">
         {proj ? <Hub p={proj} lang={lang} />
-          : tab === "home" ? <Home lang={lang} />
+          : tab === "home" ? <Home key={intro} lang={lang} />
             : tab === "library" ? <Library lang={lang} />
               : tab === "profile" ? <Profile lang={lang} />
                 : tab === "trophies" ? <Trophies lang={lang} />
@@ -165,7 +161,8 @@ function Home({ lang }: { lang: Lang }) {
   const { go } = useRoute();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const cur = items[i];
-  const move = (d: number) => { const n = Math.max(0, Math.min(items.length - 1, i + d)); setI(n); refs.current[n]?.focus(); refs.current[n]?.scrollIntoView({ block: "nearest", inline: "nearest" }); };
+  const open = (to: string) => { sfx("open"); go(to); };
+  const move = (d: number) => { const n = Math.max(0, Math.min(items.length - 1, i + d)); if (n !== i) sfx("tick"); setI(n); refs.current[n]?.focus(); refs.current[n]?.scrollIntoView({ block: "nearest", inline: "nearest" }); };
   const onKey = (e: RKey) => {
     if (e.key === "ArrowRight") { e.preventDefault(); move(1); }
     if (e.key === "ArrowLeft") { e.preventDefault(); move(-1); }
@@ -175,20 +172,20 @@ function Home({ lang }: { lang: Lang }) {
   const p = cur.p;
   return (
     <section className={"home" + (p ? "" : " home-" + cur.key)} style={p ? { ["--h" as string]: hue(p.id) } : undefined}>
-      <div className="backdrop" aria-hidden="true">{p ? <Art p={p} big /> : cur.kind === "profile" ? <img src="/avatar.webp" alt="" /> : null}</div>
+      <div className="backdrop" key={cur.key} aria-hidden="true">{p ? <Art p={p} big /> : cur.kind === "profile" ? <img src="/avatar.webp" alt="" /> : <span className="app-glow" />}</div>
       <h1 className="sr-only">Said Mhamdi · {L(profile.role)}</h1>
       <div className="row" role="toolbar" aria-label={fr ? "Projets et applications" : "Projects and apps"} onKeyDown={onKey}>
         {items.map((it, k) => (
           <button key={it.key} ref={(el) => { refs.current[k] = el; }} className={"tile" + (k === i ? " sel" : "")} aria-pressed={k === i}
             tabIndex={k === i ? 0 : -1} aria-label={it.label}
-            onClick={() => (k === i ? go(it.to) : setI(k))} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(it.to); } }}>
+            style={{ ["--k" as string]: k }} onClick={() => { if (k === i) open(it.to); else { sfx("tick"); setI(k); } }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(it.to); } }}>
             {it.kind === "project" && it.p ? <Art p={it.p} /> : it.kind === "profile" ? <img src="/avatar.webp" alt="" width={96} height={96} /> : <span className="appicon"><Icon n={it.icon!} s={34} /></span>}
           </button>
         ))}
         <span className="row-title" aria-hidden="true">{cur.label}</span>
       </div>
 
-      <div className="info">
+      <div className="info" key={cur.key}>
         {cur.kind === "profile" && (
           <>
             <p className="eyebrow">{L(profile.role)}</p>
@@ -236,6 +233,7 @@ function Home({ lang }: { lang: Lang }) {
 // ───────────────────────── page d'un projet ─────────────────────────
 function Hub({ p, lang }: { p: Project; lang: Lang }) {
   const fr = lang === "fr";
+  useEffect(() => { const t = window.setTimeout(() => unlock("project"), 700); return () => clearTimeout(t); }, []);
   const L = (x: T) => x[lang];
   const similar = projects.filter((x) => x.id !== p.id && x.cat === p.cat).concat(projects.filter((x) => x.id !== p.id && x.cat !== p.cat)).slice(0, 6);
   return (
@@ -350,6 +348,7 @@ function Profile({ lang }: { lang: Lang }) {
 function Trophies({ lang }: { lang: Lang }) {
   const fr = lang === "fr";
   const L = (x: T) => x[lang];
+  useEffect(() => { const t = window.setTimeout(() => unlock("trophies"), 700); return () => clearTimeout(t); }, []);
   const done = [...certifications].sort((a, b) => (b.date || "0").localeCompare(a.date || "0"));
   return (
     <section className="page">
@@ -453,7 +452,7 @@ function Terminal({ lang }: { lang: Lang }) {
   const first = "SELECT * FROM engineers WHERE name = 'Said Mhamdi';";
   const [q, setQ] = useState("");
   const [ran, setRan] = useState<{ q: string; r: Result } | null>(null);
-  const exec = (text: string) => { if (!text.trim()) return; setRan({ q: text, r: run(text, lang) }); setQ(""); };
+  const exec = (text: string) => { if (!text.trim()) return; sfx("open"); setRan({ q: text, r: run(text, lang) }); setQ(""); unlock("sql"); };
   const r = ran?.r;
   return (
     <section className="page">
