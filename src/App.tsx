@@ -173,7 +173,7 @@ function Home({ lang }: { lang: Lang }) {
   const p = cur.p;
   return (
     <section className={"home" + (p ? "" : " home-" + cur.key)} style={p ? { ["--h" as string]: hue(p.id) } : undefined}>
-      <div className="backdrop" key={cur.key} aria-hidden="true">{p ? <Art p={p} big /> : cur.kind === "profile" ? <img src="/avatar.webp" alt="" /> : <span className="app-glow" />}</div>
+      <div className="backdrop" key={"fond-" + cur.key} aria-hidden="true">{p ? <Art p={p} big /> : cur.kind === "profile" ? <img src="/avatar.webp" alt="" /> : <span className="app-glow" />}</div>
       <h1 className="sr-only">Said Mhamdi · {L(profile.role)}</h1>
       <div className="row" role="toolbar" aria-label={fr ? "Projets et applications" : "Projects and apps"} onKeyDown={onKey}>
         {items.map((it, k) => (
@@ -186,7 +186,7 @@ function Home({ lang }: { lang: Lang }) {
         <span className="row-title" aria-hidden="true">{cur.label}</span>
       </div>
 
-      <div className="info" key={cur.key}>
+      <div className="info" key={"texte-" + cur.key}>
         {cur.kind === "profile" && (
           <>
             <p className="eyebrow">{L(profile.role)}</p>
