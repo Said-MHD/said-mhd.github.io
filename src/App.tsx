@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+// « Said · Rapport de profil » — le portfolio de Said Mhamdi présenté comme un rapport BI :
+// pages en onglets, volet de filtres, filtrage croisé entre les visuels, extraction vers le détail d'un projet.
+// Aucune animation ; aucun pourcentage : seulement des comptes réels tirés des données du site.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   certifications, education, experience, faq, kpis, languages, leadership, profile, projects, skills, ui,
   type Lang, type Project, type T,
@@ -6,21 +9,21 @@ import {
 import { examples, run, type Result } from "./sql";
 import { Link, Router, clean, useRoute } from "./router";
 
-// ───────────────────────── pages ─────────────────────────
-type PageId = "home" | "projects" | "journey" | "certs" | "skills" | "contact";
-const PAGES: { id: PageId; path: string }[] = [
-  { id: "home", path: "/" },
-  { id: "projects", path: "/projects" },
-  { id: "journey", path: "/journey" },
-  { id: "certs", path: "/certifications" },
-  { id: "skills", path: "/skills" },
-  { id: "contact", path: "/contact" },
-];
-const NAV: Record<PageId, T> = {
-  home: ui.nav.home, projects: ui.nav.projects, journey: ui.nav.experience, certs: ui.nav.certs, skills: ui.nav.skills, contact: ui.nav.contact,
-};
+const tt = (fr: string, en: string): T => ({ fr, en });
+const UPDATED = "30/11/2026";
 
-/** Toutes les adresses à pré-rendre, avec titre et description (FR, la langue par défaut). */
+// ───────────────────────── pages du rapport ─────────────────────────
+type PageId = "overview" | "projects" | "journey" | "skills" | "certs" | "sql" | "contact";
+const PAGES: { id: PageId; path: string; title: T }[] = [
+  { id: "overview", path: "/", title: tt("Vue d'ensemble", "Overview") },
+  { id: "projects", path: "/projects", title: tt("Projets", "Projects") },
+  { id: "journey", path: "/journey", title: tt("Parcours", "Journey") },
+  { id: "skills", path: "/skills", title: tt("Compétences", "Skills") },
+  { id: "certs", path: "/certifications", title: tt("Certifications", "Certifications") },
+  { id: "sql", path: "/terminal", title: tt("Requête SQL", "SQL query") },
+  { id: "contact", path: "/contact", title: tt("Contact", "Contact") },
+];
+
 export function routes() {
   return [...PAGES.map((p) => p.path), ...projects.map((p) => `/projects/${p.id}`)];
 }
@@ -30,37 +33,27 @@ export function meta(path: string): { title: string; description: string } {
   const proj = projects.find((x) => p === `/projects/${x.id}`);
   if (proj) return { title: `${proj.title} · Étude de cas · ${base}`, description: proj.oneLiner.fr };
   const m: Record<string, [string, string]> = {
-    "/": [`${base} · Ingénieur BI, Data & Full-Stack`, "Said Mhamdi, élève ingénieur BI & Data à ESPRIT (Tunis). Plateformes de données prouvées : FastAPI, PostgreSQL, Next.js, Power BI. Projets, certifications et CV."],
-    "/projects": [`Projets · ${base}`, "Études de cas et archive des projets de Said Mhamdi : DSCS, Green Flux, SaidSense, SaidKeep, applications web et outils."],
-    "/journey": [`Parcours · ${base}`, "Stages (ALLIANCE Tunisia, ESPRIT, BNA), projet de fin d'études chez Tukhnanutha, formation ESPRIT option ERP-BI."],
+    "/": [`${base} · Ingénieur BI, Data & Full-Stack`, "Said Mhamdi, élève ingénieur BI & Data à ESPRIT (Tunis). Son portfolio est un rapport BI interactif : projets, parcours, compétences, certifications et CV."],
+    "/projects": [`Projets · ${base}`, "Projets de Said Mhamdi filtrables par année, catégorie et technologie : DSCS, Green Flux, SaidSense, SaidKeep, applications web et outils."],
+    "/journey": [`Parcours · ${base}`, "Diagramme de Gantt du parcours : stages (ALLIANCE Tunisia, ESPRIT, BNA), projet de fin d'études chez Tukhnanutha, formation ESPRIT option ERP-BI."],
+    "/skills": [`Compétences · ${base}`, "Matrice compétences × projets : chaque compétence reliée au projet ou à l'expérience où elle a servi."],
     "/certifications": [`Certifications · ${base}`, "AWS Academy Cloud Foundations, Hashgraph Developer, Cisco CCNAv7 SRWE, Business Intelligence : PDF et vérification."],
-    "/skills": [`Compétences · ${base}`, "Compétences de Said Mhamdi, chacune reliée au projet ou à l'expérience où elle a servi."],
+    "/terminal": [`Requête SQL · ${base}`, "Interrogez le profil de Said Mhamdi en SQL : projets, stages, certifications, compétences."],
     "/contact": [`Contact · ${base}`, "Contacter Said Mhamdi pour un stage, un poste ou un projet BI, Data ou Full-Stack."],
   };
   const [title, description] = m[p] ?? [`Page introuvable · ${base}`, "Cette page n'existe pas."];
   return { title, description };
 }
 
-// ───────────────────────── icônes (SVG, pas d'emoji) ─────────────────────────
+// ───────────────────────── icônes ─────────────────────────
 const PATHS: Record<string, string> = {
-  arrow: "M5 12h14M13 6l6 6-6 6",
-  back: "M19 12H5M11 6l-6 6 6 6",
-  out: "M7 17L17 7M8 7h9v9",
-  down: "M12 4v11M7 10l5 5 5-5M5 20h14",
-  mail: "M4 6h16v12H4zM4 7l8 6 8-6",
-  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
-  moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
-  menu: "M4 7h16M4 12h16M4 17h16",
-  close: "M6 6l12 12M18 6L6 18",
-  lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
-  chat: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z",
-  pin: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
-  cap: "M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5",
-  cmd: "M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z",
-  check: "M5 12l5 5 9-10",
-  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
-  term: "M4 6l5 6-5 6M12 18h8",
-  send: "M4 12l16-8-6 16-3-7z",
+  arrow: "M5 12h14M13 6l6 6-6 6", back: "M19 12H5M11 6l-6 6 6 6", out: "M7 17L17 7M8 7h9v9", down: "M12 4v11M7 10l5 5 5-5M5 20h14",
+  mail: "M4 6h16v12H4zM4 7l8 6 8-6", sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z", close: "M6 6l12 12M18 6L6 18", lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
+  pin: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z", cap: "M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5",
+  check: "M5 12l5 5 9-10", copy: "M9 9h11v11H9zM5 15H4V4h11v1", send: "M4 12l16-8-6 16-3-7z",
+  filter: "M4 5h16l-6 8v5l-4 2v-7z", eraser: "M6 18l-3-3 10-10 6 6-7 7zM9 18h11", drill: "M4 12h10M10 6l6 6-6 6M20 5v14",
+  report: "M4 4h16v16H4zM8 16v-4M12 16V8M16 16v-6",
 };
 const BRAND: Record<string, string> = {
   github: "M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56C20.21 21.39 23.5 17.08 23.5 12 23.5 5.65 18.35.5 12 .5z",
@@ -71,690 +64,582 @@ function Icon({ n, s = 18 }: { n: string; s?: number }) {
   return <svg className="icon" width={s} height={s} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PATHS[n]} /></svg>;
 }
 
-// ───────────────────────── petits outils ─────────────────────────
-const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// ───────────────────────── données dérivées ─────────────────────────
+const CATS: { id: string; label: T }[] = [
+  { id: "data", label: tt("Data & BI", "Data & BI") },
+  { id: "web", label: tt("Web & apps", "Web & apps") },
+  { id: "tools", label: tt("Outils, IA & jeux", "Tools, AI & games") },
+];
+const catLabel = (id: string | undefined, lang: Lang) => CATS.find((c) => c.id === id)?.label[lang] ?? "—";
 const madeAt = (m: string, lang: Lang) =>
   m === "Personnel" ? (lang === "fr" ? "Personnel" : "Personal") : m === "Équipe" ? (lang === "fr" ? "Projet d'équipe" : "Team project") : m;
+const hitFor = (skill: string) => {
+  const s = skill.toLowerCase();
+  return (x: string) => x.toLowerCase() === s || x.toLowerCase().startsWith(s + " ") || (s.length > 3 && x.toLowerCase().includes(s));
+};
+const usesTech = (p: Project, tech: string) => p.stack.some(hitFor(tech));
+const ALL_TECH = [...new Set(skills.flatMap((g) => g.items))].filter((t) => projects.some((p) => usesTech(p, t)));
+const YEARS = [...new Set(projects.map((p) => p.year))].sort();
 
-function useStored<V extends string>(key: string, initial: V, detect?: () => V): [V, (v: V) => void] {
+/** « 07/2025 – 09/2025 » ou « 2026 » → intervalle en années décimales. */
+function span(when: string): [number, number] {
+  const parts = when.split(/[–-]/).map((s) => s.trim());
+  const one = (s: string, end: boolean) => {
+    const m = s.match(/^(\d{2})\/(\d{4})$/);
+    if (m) return +m[2] + (+m[1] - (end ? 0 : 1)) / 12;
+    const y = +s; return end ? y + 1 : y;
+  };
+  return [one(parts[0], false), one(parts[parts.length - 1], true)];
+}
+
+type Filters = { year: string | null; cat: string | null; tech: string | null };
+const NOF: Filters = { year: null, cat: null, tech: null };
+const applyF = (f: Filters) => projects.filter((p) => (!f.year || p.year === f.year) && (!f.cat || p.cat === f.cat) && (!f.tech || usesTech(p, f.tech)));
+
+// ───────────────────────── application ─────────────────────────
+export default function App({ url = "/" }: { url?: string }) {
+  return <Router url={url}><Report /></Router>;
+}
+
+function useStored<V extends string>(key: string, initial: V): [V, (v: V) => void] {
   const [v, setV] = useState<V>(initial);
   const ready = useRef(false);
-  useEffect(() => {
-    const saved = localStorage.getItem(key) as V | null;
-    const first = saved || (detect ? detect() : initial);
-    if (first !== initial) setV(first);
-    ready.current = true;
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const s = localStorage.getItem(key) as V | null; if (s && s !== initial) setV(s); ready.current = true; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ready.current) localStorage.setItem(key, v); }, [key, v]);
   return [v, setV];
 }
 
-function useInView<E extends Element>() {
-  const ref = useRef<E | null>(null);
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { threshold: 0.25 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return [ref, seen] as const;
-}
-
-function CountUp({ to, run: go }: { to: number; run: boolean }) {
-  const [n, setN] = useState(to);
-  useEffect(() => {
-    if (!go || reduceMotion()) { setN(to); return; }
-    let raf = 0; const t0 = performance.now();
-    const step = (t: number) => { const p = Math.min(1, (t - t0) / 1200); setN(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) raf = requestAnimationFrame(step); };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [to, go]);
-  return <>{n.toLocaleString("fr-FR")}</>;
-}
-
-function SqlLine({ text }: { text: string }) {
-  const parts = text.split(/('[^']*'|\b(?:SELECT|FROM|WHERE|AND|ORDER BY|LIMIT|LIKE|DESC|ASC)\b)/g);
-  return <>{parts.map((p, i) =>
-    /^'/.test(p) ? <span key={i} className="tok-str">{p}</span>
-      : /^(SELECT|FROM|WHERE|AND|ORDER BY|LIMIT|LIKE|DESC|ASC)$/.test(p) ? <span key={i} className="tok-kw">{p}</span>
-        : <span key={i}>{p}</span>)}</>;
-}
-
-/** Teinte stable par projet (pour la couverture), dérivée de son identifiant. */
-function hue(id: string) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
-function seeded(id: string) { let s = hue(id) + 7; return () => ((s = (s * 9301 + 49297) % 233280) / 233280); }
-
-/** Couverture générée : un petit graphique en barres, la signature « données » du site. */
-function Cover({ p, lang }: { p: Project; lang: Lang }) {
-  const r = seeded(p.id);
-  const bars = Array.from({ length: 14 }, (_, i) => 26 + Math.round(r() * 58) + (i % 4 === 0 ? 10 : 0));
-  return (
-    <div className="cover" style={{ ["--h" as string]: hue(p.id) }} aria-hidden="true">
-      <svg viewBox="0 0 280 120" preserveAspectRatio="none">
-        {bars.map((b, i) => <rect key={i} x={10 + i * 19} y={118 - b} width="11" height={b} rx="2" />)}
-        <polyline points={bars.map((b, i) => `${15.5 + i * 19},${110 - b}`).join(" ")} />
-      </svg>
-      <span className="cover-mark">{p.title.split(" · ")[0]}</span>
-      <span className="cover-tag">{p.kind[lang].split(" · ")[0]}</span>
-    </div>
-  );
-}
-
-// ───────────────────────── application ─────────────────────────
-export default function App({ url = "/" }: { url?: string }) {
-  return <Router url={url}><Shell /></Router>;
-}
-
-function Shell() {
-  const { path, go } = useRoute();
-  const [lang, setLang] = useStored<Lang>("lang", "fr", () => (/^(fr|ar)/.test(navigator.language) ? "fr" : "en"));
-  const [theme, setTheme] = useStored<"dark" | "light">("theme", "dark");
-  const [palette, setPalette] = useState(false);
-  const [askOpen, setAskOpen] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+function Report() {
+  const { path } = useRoute();
+  const [lang, setLang] = useStored<Lang>("lang", "fr");
+  const [theme, setTheme] = useStored<"light" | "dark">("theme", "light");
+  const [f, setF] = useState<Filters>(NOF);
+  const [pane, setPane] = useState(false);
+  const fr = lang === "fr";
   const L = (x: T) => x[lang];
   const proj = projects.find((p) => path === `/projects/${p.id}`);
   const page = PAGES.find((p) => p.path === path);
-  const activeId: PageId | null = proj ? "projects" : page?.id ?? null;
+  const pageId = proj ? "projects" : page?.id;
+  const set = (k: keyof Filters, v: string | null) => setF((o) => ({ ...o, [k]: o[k] === v ? null : v }));
+  const active = [f.year, f.cat && catLabel(f.cat, lang), f.tech].filter(Boolean) as string[];
+  const filterable = pageId === "overview" || pageId === "projects" || pageId === "skills";
 
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
-  useEffect(() => { document.title = meta(path).title; setMenu(false); }, [path]);
-  useEffect(() => {
-    const s = () => setScrolled(scrollY > 8);
-    s(); addEventListener("scroll", s, { passive: true });
-    return () => removeEventListener("scroll", s);
-  }, []);
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((p) => !p); }
-      if (e.key === "Escape") { setPalette(false); setMenu(false); }
-    };
-    addEventListener("keydown", k);
-    return () => removeEventListener("keydown", k);
-  }, []);
-
-  const toggleLang = () => setLang(lang === "fr" ? "en" : "fr");
-  const themeLabel = theme === "dark" ? (lang === "fr" ? "Mode clair" : "Light mode") : (lang === "fr" ? "Mode sombre" : "Dark mode");
+  useEffect(() => { document.title = meta(path).title; setPane(false); }, [path]);
 
   return (
-    <div className="site">
-      <a className="skip" href="#contenu">{lang === "fr" ? "Aller au contenu" : "Skip to content"}</a>
-      <header className={"bar" + (scrolled || menu ? " solid" : "")}>
-        <div className="wrap bar-in">
-          <Link to="/" className="brand" aria-label="Said Mhamdi">
-            <span className="mono-mark" aria-hidden="true">SM</span>
-            <span className="brand-name">Said Mhamdi</span>
-          </Link>
-          <nav className="links" aria-label={lang === "fr" ? "Navigation principale" : "Main navigation"}>
-            {PAGES.slice(1).map((p) => (
-              <Link key={p.id} to={p.path} className={activeId === p.id ? "on" : undefined} aria-current={path === p.path ? "page" : undefined}>{L(NAV[p.id])}</Link>
-            ))}
-          </nav>
-          <div className="tools">
-            <button className="ibtn hide-sm" onClick={() => setPalette(true)} aria-label={L(ui.palette)} title={L(ui.palette)}><Icon n="cmd" s={16} /></button>
-            <button className="ibtn txt" onClick={toggleLang} aria-label={lang === "fr" ? "Switch to English" : "Passer en français"}>{lang === "fr" ? "EN" : "FR"}</button>
-            <button className="ibtn" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={themeLabel} title={themeLabel}><Icon n={theme === "dark" ? "sun" : "moon"} s={17} /></button>
-            <a className="btn sm hide-sm" href={profile.cv} download>CV <Icon n="down" s={15} /></a>
-            <button className="ibtn show-sm" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-controls="menu-mobile" aria-label={lang === "fr" ? "Menu" : "Menu"}><Icon n={menu ? "close" : "menu"} /></button>
-          </div>
+    <div className="report">
+      <a className="skip" href="#canevas">{fr ? "Aller au rapport" : "Skip to report"}</a>
+      <header className="rhead">
+        <Link to="/" className="rtitle">
+          <span className="rlogo" aria-hidden="true"><Icon n="report" s={18} /></span>
+          <span><b>Said Mhamdi</b><small>{fr ? "Rapport de profil · actualisé le " : "Profile report · refreshed "}{UPDATED}</small></span>
+        </Link>
+        <div className="ractions">
+          {filterable && <button className={"tbtn show-md" + (active.length ? " on" : "")} onClick={() => setPane(!pane)} aria-label={(fr ? "Filtres" : "Filters") + (active.length ? ` (${active.length})` : "")} aria-expanded={pane} aria-controls="filtres"><Icon n="filter" s={16} /><span>{fr ? "Filtres" : "Filters"}{active.length ? ` (${active.length})` : ""}</span></button>}
+          <button className="tbtn" onClick={() => setLang(fr ? "en" : "fr")} aria-label={fr ? "EN · Switch to English" : "FR · Passer en français"}><span>{fr ? "EN" : "FR"}</span></button>
+          <button className="tbtn" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? (fr ? "Mode clair" : "Light mode") : (fr ? "Mode sombre" : "Dark mode")}><Icon n={theme === "dark" ? "sun" : "moon"} s={16} /></button>
+          <a className="btn sm" href={profile.cv} download aria-label={fr ? "Exporter le CV" : "Export CV"}><Icon n="down" s={15} /><span>{fr ? "Exporter le CV" : "Export CV"}</span></a>
         </div>
-        {menu && (
-          <nav id="menu-mobile" className="sheet" aria-label="Menu">
-            {PAGES.map((p, i) => (
-              <Link key={p.id} to={p.path} className={activeId === p.id ? "on" : undefined} style={{ ["--i" as string]: i }}>
-                <span>{L(NAV[p.id])}</span><Icon n="arrow" s={16} />
-              </Link>
-            ))}
-            <a className="btn" href={profile.cv} download>{L(ui.downloadCv)} <Icon n="down" s={16} /></a>
-          </nav>
-        )}
       </header>
 
-      <main id="contenu" tabIndex={-1} key={path} className="page">
-        {proj ? <CaseStudy p={proj} lang={lang} />
-          : page?.id === "home" ? <Home lang={lang} />
-            : page?.id === "projects" ? <Projects lang={lang} />
-              : page?.id === "journey" ? <Journey lang={lang} />
-                : page?.id === "certs" ? <Certs lang={lang} />
-                  : page?.id === "skills" ? <Skills lang={lang} />
-                    : page?.id === "contact" ? <Contact lang={lang} />
-                      : <NotFound lang={lang} />}
-      </main>
+      <div className={"rbody" + (filterable ? "" : " nofilter")}>
+        <main id="canevas" tabIndex={-1} key={path} className="canvas">
+          {proj ? <Detail p={proj} lang={lang} />
+            : pageId === "overview" ? <Overview lang={lang} f={f} set={set} />
+              : pageId === "projects" ? <Projects lang={lang} f={f} set={set} />
+                : pageId === "journey" ? <Journey lang={lang} />
+                  : pageId === "skills" ? <Skills lang={lang} f={f} />
+                    : pageId === "certs" ? <Certs lang={lang} />
+                      : pageId === "sql" ? <Sql lang={lang} />
+                        : pageId === "contact" ? <Contact lang={lang} />
+                          : <NotFound lang={lang} />}
+          <footer className="rfoot">
+            <span>{fr ? "Rapport conçu et développé par Said Mhamdi" : "Report designed and built by Said Mhamdi"}</span>
+            <span>{fr ? "Sources : CV, dépôts GitHub, certificats" : "Sources: CV, GitHub repositories, certificates"}</span>
+          </footer>
+        </main>
 
-      <Footer lang={lang} />
+        {filterable && (
+          <aside id="filtres" className={"fpane" + (pane ? " open" : "")} aria-label={fr ? "Filtres" : "Filters"}>
+            <div className="fhead"><b><Icon n="filter" s={15} />{fr ? "Filtres" : "Filters"}</b>
+              <button className="link" onClick={() => setF(NOF)} disabled={!active.length}><Icon n="eraser" s={14} />{fr ? "Effacer" : "Clear"}</button>
+            </div>
+            <Slicer title={fr ? "Année" : "Year"} items={YEARS.map((y) => ({ id: y, label: y }))} value={f.year} onPick={(v) => set("year", v)} />
+            <Slicer title={fr ? "Catégorie" : "Category"} items={CATS.map((c) => ({ id: c.id, label: L(c.label) }))} value={f.cat} onPick={(v) => set("cat", v)} />
+            <label className="slicer">
+              <span className="sk">{fr ? "Technologie" : "Technology"}</span>
+              <select value={f.tech ?? ""} onChange={(e) => setF((o) => ({ ...o, tech: e.target.value || null }))}>
+                <option value="">{fr ? "Toutes" : "All"}</option>
+                {ALL_TECH.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </label>
+            <p className="fnote">{fr ? "Astuce : cliquez une barre d'un graphique pour filtrer toute la page." : "Tip: click a bar in a chart to filter the whole page."}</p>
+            <button className="btn sm show-md" onClick={() => setPane(false)}>{fr ? "Voir les résultats" : "Show results"}</button>
+          </aside>
+        )}
+      </div>
 
-      {palette && <Palette lang={lang} onClose={() => setPalette(false)} go={(to) => { go(to); setPalette(false); }}
-        onCv={() => { window.open(profile.cv); setPalette(false); }} onLang={() => { toggleLang(); setPalette(false); }} />}
-      <Ask lang={lang} open={askOpen} setOpen={setAskOpen} />
+      <nav className="tabs" aria-label={fr ? "Pages du rapport" : "Report pages"}>
+        {PAGES.map((p) => <Link key={p.id} to={p.path} className={"tab" + (pageId === p.id && !proj ? " on" : "")} aria-current={path === p.path ? "page" : undefined}>{L(p.title)}</Link>)}
+        {proj && <span className="tab on">{fr ? "Détail : " : "Detail: "}{proj.title.split(" · ")[0]}</span>}
+      </nav>
     </div>
   );
 }
 
-function Footer({ lang }: { lang: Lang }) {
-  const L = (x: T) => x[lang];
-  const { path } = useRoute();
+function Slicer({ title, items, value, onPick }: { title: string; items: { id: string; label: string }[]; value: string | null; onPick: (v: string) => void }) {
   return (
-    <footer className="foot">
-      <div className="wrap">
-        {path !== "/contact" && (
-          <div className="foot-cta">
-            <p className="eyebrow">{L(ui.contactTitle)}</p>
-            <a className="foot-mail" href={`mailto:${profile.email}`}>{profile.email}<Icon n="out" s={28} /></a>
-          </div>
-        )}
-        <div className="foot-row">
-          <div className="foot-id">
-            <b>Said Mhamdi</b>
-            <span>{L(profile.role)}</span>
-          </div>
-          <nav className="foot-nav" aria-label={lang === "fr" ? "Pied de page" : "Footer"}>
-            {PAGES.map((p) => <Link key={p.id} to={p.path}>{L(NAV[p.id])}</Link>)}
-          </nav>
-          <div className="socials">
-            <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub"><Icon n="github" /></a>
-            <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><Icon n="linkedin" /></a>
-            <a href={`mailto:${profile.email}`} aria-label="Email"><Icon n="mail" /></a>
-          </div>
-        </div>
-        <div className="foot-legal"><span>© {new Date().getFullYear()} Said Mhamdi</span><span>{L(ui.built)}</span></div>
-      </div>
-    </footer>
+    <fieldset className="slicer">
+      <legend className="sk">{title}</legend>
+      <div className="schips">{items.map((i) => <button key={i.id} className={"schip" + (value === i.id ? " on" : "")} aria-pressed={value === i.id} onClick={() => onPick(i.id)}>{i.label}</button>)}</div>
+    </fieldset>
   );
 }
 
-function PageHead({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: string }) {
+/** Cadre commun d'un visuel : titre, sous-titre, contenu. */
+function Visual({ title, sub, className = "", children, action }: { title: string; sub?: string; className?: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <header className="phead">
-      <p className="eyebrow">{eyebrow}</p>
-      <h1>{title}</h1>
-      {sub && <p className="lead">{sub}</p>}
-    </header>
-  );
-}
-
-function SectionHead({ title, to, more, kicker }: { title: string; to?: string; more?: string; kicker?: string }) {
-  return (
-    <div className="shead">
-      <div>{kicker && <p className="eyebrow">{kicker}</p>}<h2>{title}</h2></div>
-      {to && more && <Link to={to} className="more">{more}<Icon n="arrow" s={16} /></Link>}
-    </div>
-  );
-}
-
-// ───────────────────────── accueil ─────────────────────────
-function Home({ lang }: { lang: Lang }) {
-  const L = (x: T) => x[lang];
-  const latest = [...certifications].filter((c) => c.date).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
-  const fr = lang === "fr";
-  return (
-    <>
-      <section className="hero wrap">
-        <div className="hero-main">
-          <p className="status rise" style={{ ["--i" as string]: 0 }}><span className="pulse" aria-hidden="true" />{L(profile.status)}</p>
-          <h1 className="rise" style={{ ["--i" as string]: 1 }}>
-            <span className="h-name">Said Mhamdi</span>
-            <span className="h-tag">{L(profile.tagline)}</span>
-          </h1>
-          <p className="lead rise" style={{ ["--i" as string]: 2 }}>{L(profile.pitch)}</p>
-          <div className="cta rise" style={{ ["--i" as string]: 3 }}>
-            <Link to="/projects" className="btn">{L(ui.viewProjects)}<Icon n="arrow" s={17} /></Link>
-            <a className="btn ghost" href={profile.cv} download>{L(ui.downloadCv)}<Icon n="down" s={17} /></a>
-          </div>
-        </div>
-        <aside className="id-card rise" style={{ ["--i" as string]: 2 }} aria-label={fr ? "En bref" : "At a glance"}>
-          <img className="avatar" src="/avatar.webp" alt={profile.name} width={112} height={112} fetchPriority="high" />
-          <div className="id-name"><b>Said Mhamdi</b><span>{L(profile.role)}</span></div>
-          <ul className="facts">
-            <li><Icon n="pin" s={16} />{L(profile.location)}</li>
-            <li><Icon n="cap" s={16} />ESPRIT · {fr ? "option ERP-BI" : "ERP-BI track"}</li>
-            <li><Icon n="mail" s={16} /><a href={`mailto:${profile.email}`}>{profile.email}</a></li>
-          </ul>
-          <div className="id-links">
-            <a href={profile.github} target="_blank" rel="noopener noreferrer" className="ibtn" aria-label="GitHub"><Icon n="github" /></a>
-            <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="ibtn" aria-label="LinkedIn"><Icon n="linkedin" /></a>
-            <Link to="/contact" className="btn sm">{L(ui.contactMe)}</Link>
-          </div>
-        </aside>
-      </section>
-
-      <Kpis lang={lang} />
-
-      <section className="block wrap">
-        <SectionHead kicker={fr ? "Sélection" : "Selected work"} title={L(ui.featured)} to="/projects" more={L(ui.allProjects)} />
-        <div className="features">{projects.filter((p) => p.featured).map((p, i) => <Feature key={p.id} p={p} lang={lang} flip={i % 2 === 1} />)}</div>
-      </section>
-
-      <section className="block wrap">
-        <SectionHead kicker={fr ? "Aussi" : "Also"} title={fr ? "Autres projets" : "More projects"} />
-        <div className="cards">{projects.filter((p) => !p.featured).slice(0, 6).map((p) => <ProjectCard key={p.id} p={p} lang={lang} />)}</div>
-      </section>
-
-      <section className="block wrap split">
-        <div>
-          <SectionHead kicker={fr ? "Parcours" : "Journey"} title={fr ? "Expérience" : "Experience"} to="/journey" more={fr ? "Tout le parcours" : "Full journey"} />
-          <ol className="mini-xp">
-            {experience.slice(0, 3).map((e) => (
-              <li key={e.org + e.when}><span className="when">{e.when}</span><b>{L(e.title)}</b><span className="org">{e.org}</span></li>
-            ))}
-          </ol>
-        </div>
-        <div>
-          <SectionHead kicker="Certifications" title={L(ui.lastCerts)} to="/certifications" more={L(ui.seeAll)} />
-          <div className="mini-certs">
-            {latest.map((c) => (
-              <a key={c.id} href={c.verify ?? c.pdf} target="_blank" rel="noopener noreferrer" className="mini-cert">
-                {c.badge ? <img src={c.badge} alt="" width={40} height={40} loading="lazy" decoding="async" /> : <span className="badge-ph" aria-hidden="true">{c.issuer.slice(0, 1)}</span>}
-                <span><b>{c.name}</b><span className="dim">{c.issuer} · {c.date.slice(0, 4)}</span></span>
-                <Icon n="out" s={16} />
-              </a>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="block wrap">
-        <SectionHead kicker={fr ? "Essayez" : "Try it"} title={fr ? "Interrogez mon profil en SQL" : "Query my profile in SQL"} />
-        <p className="lead narrow">{fr ? "Un vrai petit moteur SQL tourne dans votre navigateur, sur mes projets, stages et certifications. Cliquez un exemple ou écrivez votre requête." : "A real little SQL engine runs in your browser, over my projects, internships and certifications. Click an example or write your own query."}</p>
-        <div className="console"><Console lang={lang} /></div>
-      </section>
-    </>
-  );
-}
-
-function Console({ lang }: { lang: Lang }) {
-  const first = "SELECT * FROM engineers WHERE name = 'Said Mhamdi';";
-  const [q, setQ] = useState("");
-  const [ran, setRan] = useState<{ q: string; r: Result } | null>(null);
-  const [hist, setHist] = useState<string[]>([]);
-  const [h, setH] = useState(-1);
-  const exec = (text: string) => {
-    if (!text.trim()) return;
-    setRan({ q: text, r: run(text, lang) });
-    setHist((x) => [text, ...x.filter((y) => y !== text)].slice(0, 20));
-    setH(-1); setQ("");
-  };
-  const r = ran?.r;
-  return (
-    <>
-      <div className="console-bar"><Icon n="term" s={15} /><span>said.sql</span><span className="dim">PostgreSQL</span></div>
-      <pre className="query"><span className="prompt">said=#</span> <SqlLine text={ran ? ran.q : first} /></pre>
-      <div className="result" aria-live="polite">
-        {!ran && (
-          <>
-            <div className="scroll-x"><table>
-              <thead><tr><th>name</th><th>role</th><th>location</th><th>status</th></tr></thead>
-              <tbody><tr><td>{profile.name}</td><td>{profile.role[lang]}</td><td>{profile.location[lang]}</td><td><span className="pill ok">{lang === "fr" ? "disponible" : "available"}</span></td></tr></tbody>
-            </table></div>
-            <div className="rows">{ui.rows[lang]}</div>
-          </>
-        )}
-        {r?.kind === "rows" && (
-          <>
-            <div className="scroll-x"><table>
-              <thead><tr>{r.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-              <tbody>{r.rows.map((row, i) => <tr key={i}>{r.columns.map((c) => <td key={c}>{String(row[c])}</td>)}</tr>)}</tbody>
-            </table></div>
-            <div className="rows">{r.rows.length === 0 ? ui.noRows[lang] : `${r.rows.length} ${lang === "fr" ? (r.rows.length > 1 ? "lignes" : "ligne") : (r.rows.length > 1 ? "rows" : "row")}`} · {r.ms.toFixed(3).replace(".", lang === "fr" ? "," : ".")} s</div>
-          </>
-        )}
-        {r?.kind === "error" && <div className="sql-err"><b>{r.message}</b>{r.hint && <span>{r.hint}</span>}</div>}
-        {r?.kind === "info" && <div className="rows">{r.message}</div>}
-      </div>
-      <form className="sql-input" onSubmit={(e) => { e.preventDefault(); exec(q); }}>
-        <span className="prompt">said=#</span>
-        <input value={q} onChange={(e) => setQ(e.target.value)} spellCheck={false} autoComplete="off" autoCapitalize="off"
-          placeholder={ui.tryIt[lang]} aria-label={ui.tryIt[lang]}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowUp" && hist.length) { e.preventDefault(); const n = Math.min(hist.length - 1, h + 1); setH(n); setQ(hist[n]); }
-            if (e.key === "ArrowDown" && h >= 0) { e.preventDefault(); const n = h - 1; setH(n); setQ(n >= 0 ? hist[n] : ""); }
-          }} />
-        <button className="btn sm" type="submit">{ui.run[lang]}</button>
-      </form>
-      <div className="examples">{examples.map((x) => <button key={x} type="button" onClick={() => exec(x)}>{x.replace(/;$/, "")}</button>)}</div>
-    </>
-  );
-}
-
-function Kpis({ lang }: { lang: Lang }) {
-  const [ref, seen] = useInView<HTMLDivElement>();
-  return (
-    <section className="kpis-band" aria-label={lang === "fr" ? "Quelques chiffres" : "Some numbers"}>
-      <div className="wrap kpis" ref={ref}>
-        {kpis.map((k) => (
-          <div key={k.label.en} className="kpi">
-            <div className="kpi-v"><CountUp to={k.value} run={seen} /></div>
-            <div className="kpi-l">{k.label[lang]}</div>
-            <div className="kpi-s">{k.source[lang]}</div>
-          </div>
-        ))}
-      </div>
+    <section className={"visual " + className}>
+      <header className="vhead"><div><h2>{title}</h2>{sub && <p>{sub}</p>}</div>{action}</header>
+      {children}
     </section>
   );
 }
 
-// ───────────────────────── projets ─────────────────────────
-function Metrics({ p, lang, max = 4 }: { p: Project; lang: Lang; max?: number }) {
-  if (!p.metrics.length) return null;
-  return <dl className="metrics">{p.metrics.slice(0, max).map((m) => <div key={m.l.en}><dt>{m.l[lang]}</dt><dd>{m.v}</dd></div>)}</dl>;
-}
-
-function Feature({ p, lang, flip }: { p: Project; lang: Lang; flip?: boolean }) {
+function PageHead({ title, active, onClear, lang }: { title: string; active?: string[]; onClear?: () => void; lang: Lang }) {
   return (
-    <article className={"feature" + (flip ? " flip" : "")}>
-      <Link to={`/projects/${p.id}`} className="feature-cover" tabIndex={-1} aria-hidden="true"><Cover p={p} lang={lang} /></Link>
-      <div className="feature-body">
-        <p className="meta"><span>{p.year}</span><span>{madeAt(p.madeAt, lang)}</span>{p.private && <span className="priv"><Icon n="lock" s={13} />{lang === "fr" ? "privé" : "private"}</span>}</p>
-        <h3><Link to={`/projects/${p.id}`}>{p.title}</Link></h3>
-        <p>{p.oneLiner[lang]}</p>
-        <Metrics p={p} lang={lang} max={3} />
-        <div className="chips">{p.stack.slice(0, 6).map((s) => <span key={s} className="chip">{s}</span>)}</div>
-        <div className="feature-links">
-          <Link to={`/projects/${p.id}`} className="more">{ui.caseStudy[lang]}<Icon n="arrow" s={16} /></Link>
-          {p.links.map((l) => <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="more soft">{l.label}<Icon n="out" s={15} /></a>)}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function ProjectCard({ p, lang }: { p: Project; lang: Lang }) {
-  return (
-    <article className="card proj">
-      <Cover p={p} lang={lang} />
-      <div className="proj-body">
-        <p className="meta"><span>{p.year}</span><span>{madeAt(p.madeAt, lang)}</span>{p.private && <span className="priv"><Icon n="lock" s={13} /></span>}</p>
-        <h3><Link to={`/projects/${p.id}`} className="stretch">{p.title}</Link></h3>
-        <p>{p.oneLiner[lang]}</p>
-        <div className="chips">{p.stack.slice(0, 4).map((s) => <span key={s} className="chip">{s}</span>)}</div>
-      </div>
-    </article>
-  );
-}
-
-const CATS: { id: string; label: T }[] = [
-  { id: "all", label: ui.filter },
-  { id: "data", label: { fr: "Data & BI", en: "Data & BI" } },
-  { id: "web", label: { fr: "Web & apps", en: "Web & apps" } },
-  { id: "tools", label: { fr: "Outils, IA & jeux", en: "Tools, AI & games" } },
-];
-
-function Projects({ lang }: { lang: Lang }) {
-  const L = (x: T) => x[lang];
-  const [cat, setCat] = useState("all");
-  const list = projects.filter((p) => cat === "all" || p.cat === cat);
-  const sorted = [...projects].sort((a, b) => Number(b.year) - Number(a.year));
-  return (
-    <div className="wrap">
-      <PageHead eyebrow={`${projects.length} ${lang === "fr" ? "projets" : "projects"}`} title={L(ui.nav.projects)} sub={L(ui.projectsSub)} />
-      <div className="filters" role="group" aria-label={lang === "fr" ? "Filtrer par catégorie" : "Filter by category"}>
-        {CATS.map((c) => {
-          const n = c.id === "all" ? projects.length : projects.filter((p) => p.cat === c.id).length;
-          return <button key={c.id} className={"fchip" + (cat === c.id ? " on" : "")} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{L(c.label)}<span>{n}</span></button>;
-        })}
-      </div>
-      <div className="cards">{list.map((p) => <ProjectCard key={p.id} p={p} lang={lang} />)}</div>
-
-      <section className="block">
-        <SectionHead title={L(ui.archive)} kicker={L(ui.archiveSub)} />
-        <div className="table-card scroll-x">
-          <table className="archive">
-            <thead><tr><th>{L(ui.year)}</th><th>{L(ui.project)}</th><th className="hide-sm">{L(ui.madeAt)}</th><th className="hide-sm">{L(ui.builtWith)}</th><th>{L(ui.link)}</th></tr></thead>
-            <tbody>
-              {sorted.map((p) => (
-                <tr key={p.id}>
-                  <td className="num">{p.year}</td>
-                  <td><Link to={`/projects/${p.id}`} className="arch-title">{p.title}</Link></td>
-                  <td className="dim hide-sm">{madeAt(p.madeAt, lang)}</td>
-                  <td className="hide-sm"><div className="chips">{p.stack.slice(0, 4).map((s) => <span key={s} className="chip">{s}</span>)}</div></td>
-                  <td className="links">{p.links.length ? p.links.map((l) => <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}<Icon n="out" s={14} /></a>) : <span className="dim priv"><Icon n="lock" s={14} />{lang === "fr" ? "privé" : "private"}</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+    <div className="phead">
+      <h1>{title}</h1>
+      {active && active.length > 0 && (
+        <p className="fstate"><Icon n="filter" s={14} />{lang === "fr" ? "Filtré par : " : "Filtered by: "}<b>{active.join(" · ")}</b>{onClear && <button className="link" onClick={onClear}>{lang === "fr" ? "effacer" : "clear"}</button>}</p>
+      )}
     </div>
   );
 }
 
-function CaseStudy({ p, lang }: { p: Project; lang: Lang }) {
+// ───────────────────────── visuels ─────────────────────────
+function Bars({ data, selected, onPick, label }: { data: { key: string; value: number }[]; selected: string | null; onPick: (k: string) => void; label: string }) {
+  const max = Math.max(1, ...data.map((d) => d.value));
+  return (
+    <div className="vbars" role="group" aria-label={label}>
+      {data.map((d) => (
+        <button key={d.key} className={"vbar" + (selected && selected !== d.key ? " dim" : "") + (selected === d.key ? " on" : "")} onClick={() => onPick(d.key)} aria-pressed={selected === d.key}>
+          <span className="vval">{d.value}</span>
+          <span className="vcol"><i style={{ height: `${(d.value / max) * 100}%` }} /></span>
+          <span className="vkey">{d.key}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function HBars({ data, selected, onPick, label }: { data: { key: string; value: number }[]; selected: string | null; onPick: (k: string) => void; label: string }) {
+  const max = Math.max(1, ...data.map((d) => d.value));
+  return (
+    <div className="hbars" role="group" aria-label={label}>
+      {data.map((d) => (
+        <button key={d.key} className={"hbar" + (selected && selected !== d.key ? " dim" : "") + (selected === d.key ? " on" : "")} onClick={() => onPick(d.key)} aria-pressed={selected === d.key}>
+          <span className="hkey">{d.key}</span>
+          <span className="htrack"><i style={{ width: `${(d.value / max) * 100}%` }} /></span>
+          <span className="hval">{d.value}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+type Row = { label: string; sub: string; when: string; kind: "school" | "work" | "lead" };
+function Gantt({ lang, compact }: { lang: Lang; compact?: boolean }) {
   const L = (x: T) => x[lang];
+  const rows: Row[] = [
+    ...experience.map((e) => ({ label: e.org, sub: L(e.title), when: e.when, kind: "work" as const })),
+    { label: "ESPRIT", sub: L(education.title), when: education.when, kind: "school" },
+    ...(compact ? [] : leadership.map((x) => ({ label: x.org.split(" ")[0], sub: L(x.title), when: x.when, kind: "lead" as const }))),
+  ];
+  const y0 = 2021, y1 = 2027;
+  const pct = (v: number) => ((v - y0) / (y1 - y0)) * 100;
+  return (
+    <div className="gantt">
+      <div className="gaxis" aria-hidden="true"><span /><span className="gtrack">{Array.from({ length: y1 - y0 }, (_, i) => <span key={i} className="gyear" style={{ left: `${pct(y0 + i)}%` }}>{y0 + i}</span>)}</span><span className="gwhen" /></div>
+      {rows.map((r) => {
+        const [a, b] = span(r.when);
+        return (
+          <div key={r.label + r.when} className="grow">
+            <span className="glabel" title={r.sub}><b>{r.label}</b><small>{r.sub}</small></span>
+            <span className="gtrack">
+              {Array.from({ length: y1 - y0 - 1 }, (_, i) => <em key={i} style={{ left: `${pct(y0 + i + 1)}%` }} aria-hidden="true" />)}
+              <i className={"g-" + r.kind} style={{ left: `${pct(a)}%`, width: `${Math.max(1.2, pct(b) - pct(a))}%` }} title={r.when} />
+            </span>
+            <span className="gwhen">{r.when}</span>
+          </div>
+        );
+      })}
+      <div className="glegend">
+        <span><i className="g-work" />{lang === "fr" ? "Expérience" : "Experience"}</span>
+        <span><i className="g-school" />{lang === "fr" ? "Formation" : "Education"}</span>
+        {!compact && <span><i className="g-lead" />{lang === "fr" ? "Engagement" : "Leadership"}</span>}
+      </div>
+    </div>
+  );
+}
+
+function ProjectTable({ list, lang }: { list: Project[]; lang: Lang }) {
+  return (
+    <div className="scroll-x">
+      <table className="grid-t">
+        <thead><tr><th>{lang === "fr" ? "Projet" : "Project"}</th><th>{lang === "fr" ? "Année" : "Year"}</th><th className="hide-sm">{lang === "fr" ? "Catégorie" : "Category"}</th><th className="hide-sm">{lang === "fr" ? "Réalisé chez" : "Made at"}</th><th>{lang === "fr" ? "Accès" : "Access"}</th></tr></thead>
+        <tbody>
+          {list.map((p) => (
+            <tr key={p.id}>
+              <td><Link to={`/projects/${p.id}`} className="drill" title={lang === "fr" ? "Voir le détail" : "Open detail"}>{p.title}<Icon n="drill" s={14} /></Link></td>
+              <td className="num">{p.year}</td>
+              <td className="hide-sm"><span className={"cat c-" + p.cat}>{catLabel(p.cat, lang)}</span></td>
+              <td className="hide-sm muted">{madeAt(p.madeAt, lang)}</td>
+              <td>{p.links.length ? p.links.map((l) => <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="alink">{l.label}<Icon n="out" s={13} /></a>) : <span className="muted priv"><Icon n="lock" s={13} />{lang === "fr" ? "privé" : "private"}</span>}</td>
+            </tr>
+          ))}
+          {list.length === 0 && <tr><td colSpan={5} className="muted">{lang === "fr" ? "Aucun projet pour ces filtres." : "No project for these filters."}</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ───────────────────────── page : vue d'ensemble ─────────────────────────
+function Overview({ lang, f, set }: { lang: Lang; f: Filters; set: (k: keyof Filters, v: string | null) => void }) {
+  const L = (x: T) => x[lang];
+  const fr = lang === "fr";
+  const list = applyF(f);
+  const byYear = YEARS.map((y) => ({ key: y, value: applyF({ ...f, year: y }).length }));
+  const tech = ALL_TECH.map((t) => ({ key: t, value: applyF({ ...f, tech: t }).length })).filter((d) => d.value > 0).sort((a, b) => b.value - a.value).slice(0, 8);
+  const active = [f.year, f.cat && catLabel(f.cat, lang), f.tech].filter(Boolean) as string[];
+  return (
+    <>
+      <PageHead title={fr ? "Vue d'ensemble" : "Overview"} active={active} lang={lang} />
+      <div className="grid g-over">
+        <section className="visual profile">
+          <img src="/avatar.webp" alt={profile.name} width={88} height={88} fetchPriority="high" />
+          <div className="pinfo">
+            <p className="pname">Said Mhamdi</p>
+            <p className="prole">{L(profile.role)}</p>
+            <p className="pmeta"><span><Icon n="pin" s={14} />{L(profile.location)}</span><span><Icon n="cap" s={14} />ESPRIT · ERP-BI</span><span className="avail"><i aria-hidden="true" />{fr ? "Disponible" : "Available"}</span></p>
+          </div>
+          <p className="ptag">{L(profile.tagline)}</p>
+          <div className="plinks">
+            <Link to="/contact" className="btn sm">{L(ui.contactMe)}</Link>
+            <a className="ibtn" href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub"><Icon n="github" s={17} /></a>
+            <a className="ibtn" href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><Icon n="linkedin" s={17} /></a>
+          </div>
+        </section>
+
+        <div className="cards">
+          <div className="kcard accent"><span className="kv">{list.length}</span><span className="kl">{fr ? "projets" : "projects"}{active.length ? (fr ? " (filtrés)" : " (filtered)") : ""}</span></div>
+          {kpis.map((k) => <div key={k.label.en} className="kcard"><span className="kv">{k.value.toLocaleString("fr-FR")}</span><span className="kl">{k.label[lang]}</span><span className="ks">{k.source[lang]}</span></div>)}
+        </div>
+
+        <Visual title={fr ? "Projets par année" : "Projects per year"} sub={fr ? "Cliquez une année pour filtrer" : "Click a year to filter"} className="v-year">
+          <Bars data={byYear} selected={f.year} onPick={(k) => set("year", k)} label={fr ? "Projets par année" : "Projects per year"} />
+        </Visual>
+
+        <Visual title={fr ? "Technologies les plus utilisées" : "Most used technologies"} sub={fr ? "Nombre de projets qui l'utilisent" : "Number of projects using it"} className="v-tech">
+          <HBars data={tech} selected={f.tech} onPick={(k) => set("tech", k)} label={fr ? "Technologies" : "Technologies"} />
+        </Visual>
+
+        <Visual title={fr ? "Projets" : "Projects"} sub={fr ? "Cliquez un projet pour voir le détail" : "Click a project to open its detail"} className="v-table"
+          action={<Link to="/projects" className="link">{fr ? "Tout voir" : "See all"}<Icon n="arrow" s={14} /></Link>}>
+          <ProjectTable list={list} lang={lang} />
+        </Visual>
+
+        <Visual title={fr ? "Parcours" : "Journey"} sub="2021 – 2026" className="v-gantt" action={<Link to="/journey" className="link">{fr ? "Détails" : "Details"}<Icon n="arrow" s={14} /></Link>}>
+          <Gantt lang={lang} compact />
+        </Visual>
+
+        <Visual title={fr ? "Questions & réponses" : "Q&A"} sub={fr ? "Posez une question sur Said" : "Ask a question about Said"} className="v-qa">
+          <QA lang={lang} />
+        </Visual>
+      </div>
+    </>
+  );
+}
+
+// ───────────────────────── page : projets ─────────────────────────
+function Cover({ p }: { p: Project }) {
+  let s = 7; for (const c of p.id) s = (s * 31 + c.charCodeAt(0)) % 233280;
+  const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const bars = Array.from({ length: 10 }, () => 20 + Math.round(r() * 70));
+  return (
+    <svg className={"spark c-" + p.cat} viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+      {bars.map((b, i) => <rect key={i} x={i * 10 + 1.5} y={40 - b * 0.4} width="7" height={b * 0.4} rx="1" />)}
+    </svg>
+  );
+}
+function Projects({ lang, f, set }: { lang: Lang; f: Filters; set: (k: keyof Filters, v: string | null) => void }) {
+  const fr = lang === "fr";
+  const list = applyF(f).sort((a, b) => Number(b.year) - Number(a.year));
+  const byCat = CATS.map((c) => ({ key: c.label[lang], id: c.id, value: applyF({ ...f, cat: c.id }).length }));
+  const active = [f.year, f.cat && catLabel(f.cat, lang), f.tech].filter(Boolean) as string[];
+  return (
+    <>
+      <PageHead title={fr ? "Projets" : "Projects"} active={active} lang={lang} />
+      <div className="grid g-proj">
+        <Visual title={fr ? "Par catégorie" : "By category"} sub={fr ? "Cliquez pour filtrer" : "Click to filter"} className="v-cat">
+          <HBars data={byCat} selected={f.cat ? catLabel(f.cat, lang) : null} onPick={(k) => set("cat", byCat.find((c) => c.key === k)!.id)} label={fr ? "Par catégorie" : "By category"} />
+        </Visual>
+        <div className="pcards">
+          {list.map((p) => (
+            <Link key={p.id} to={`/projects/${p.id}`} className="pcard">
+              <Cover p={p} />
+              <span className="pc-meta"><span className={"cat c-" + p.cat}>{catLabel(p.cat, lang)}</span><span className="num">{p.year}</span></span>
+              <b>{p.title}</b>
+              <span className="muted">{p.oneLiner[lang]}</span>
+              <span className="pc-foot">{p.private && <><Icon n="lock" s={13} />{fr ? "privé · " : "private · "}</>}{fr ? "Voir le détail" : "Open detail"}<Icon n="drill" s={14} /></span>
+            </Link>
+          ))}
+          {list.length === 0 && <p className="muted">{fr ? "Aucun projet pour ces filtres." : "No project for these filters."}</p>}
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ───────────────────────── page : détail (extraction) ─────────────────────────
+function Detail({ p, lang }: { p: Project; lang: Lang }) {
+  const L = (x: T) => x[lang];
+  const fr = lang === "fr";
   const i = projects.findIndex((x) => x.id === p.id);
   const prev = projects[(i - 1 + projects.length) % projects.length];
   const next = projects[(i + 1) % projects.length];
   return (
-    <article className="wrap case">
-      <Link to="/projects" className="more back"><Icon n="back" s={16} />{L(ui.back)}</Link>
-      <header className="case-head">
-        <p className="eyebrow">{L(p.kind)} · {p.year} · {madeAt(p.madeAt, lang)}</p>
+    <article className="detail">
+      <Link to="/projects" className="link back"><Icon n="back" s={15} />{fr ? "Retour aux projets" : "Back to projects"}</Link>
+      <div className="phead">
+        <p className="kicker"><span className={"cat c-" + p.cat}>{catLabel(p.cat, lang)}</span>{L(p.kind)} · {p.year} · {madeAt(p.madeAt, lang)}</p>
         <h1>{p.title}</h1>
         <p className="lead">{L(p.oneLiner)}</p>
         <div className="cta">
-          {p.links.map((l) => <a key={l.href} className="btn" href={l.href} target="_blank" rel="noopener noreferrer">{l.label}<Icon n="out" s={16} /></a>)}
-          {p.private && <a className="btn ghost" href={`mailto:${profile.email}?subject=${encodeURIComponent("Démo " + p.title)}`}><Icon n="lock" s={16} />{L(ui.privateRepo)}</a>}
+          {p.links.map((l) => <a key={l.href} className="btn sm" href={l.href} target="_blank" rel="noopener noreferrer">{l.label}<Icon n="out" s={14} /></a>)}
+          {p.private && <a className="btn sm ghost" href={`mailto:${profile.email}?subject=${encodeURIComponent("Démo " + p.title)}`}><Icon n="lock" s={14} />{L(ui.privateRepo)}</a>}
         </div>
-      </header>
-      <div className="case-cover"><Cover p={p} lang={lang} /></div>
-      {p.metrics.length > 0 && <Metrics p={p} lang={lang} max={6} />}
-      <div className="case-grid">
-        <section><h2>{L(ui.challenge)}</h2><p>{L(p.challenge)}</p></section>
-        <section><h2>{L(ui.myRole)}</h2><p>{L(p.role)}</p></section>
       </div>
-      <section className="case-sec">
-        <h2>{L(ui.keyDecisions)}</h2>
-        <ol className="decisions">{p.decisions.map((d, k) => <li key={k}><span className="num">{String(k + 1).padStart(2, "0")}</span><p>{L(d)}</p></li>)}</ol>
-      </section>
-      <section className="case-sec">
-        <h2>{L(ui.result)}</h2>
-        <p className="result-p">{L(p.result)}</p>
+      {p.metrics.length > 0 && <div className="cards">{p.metrics.map((m) => <div key={m.l.en} className="kcard"><span className="kv">{m.v}</span><span className="kl">{L(m.l)}</span></div>)}</div>}
+      <div className="grid g-two">
+        <Visual title={L(ui.challenge)}><p className="muted">{L(p.challenge)}</p></Visual>
+        <Visual title={L(ui.myRole)}><p className="muted">{L(p.role)}</p></Visual>
+      </div>
+      <Visual title={L(ui.keyDecisions)}>
+        <ol className="decisions">{p.decisions.map((d, k) => <li key={k}><span>{String(k + 1).padStart(2, "0")}</span><p>{L(d)}</p></li>)}</ol>
+      </Visual>
+      <Visual title={L(ui.result)}>
+        <p className="muted">{L(p.result)}</p>
         <div className="chips">{p.stack.map((s) => <span key={s} className="chip">{s}</span>)}</div>
-      </section>
-      <nav className="pager" aria-label={lang === "fr" ? "Autres projets" : "Other projects"}>
-        <Link to={`/projects/${prev.id}`}><span className="dim"><Icon n="back" s={14} />{L(ui.prev)}</span><b>{prev.title}</b></Link>
-        <Link to={`/projects/${next.id}`} className="right"><span className="dim">{L(ui.next)}<Icon n="arrow" s={14} /></span><b>{next.title}</b></Link>
+      </Visual>
+      <nav className="pager" aria-label={fr ? "Autres projets" : "Other projects"}>
+        <Link to={`/projects/${prev.id}`}><Icon n="back" s={14} />{prev.title.split(" · ")[0]}</Link>
+        <Link to={`/projects/${next.id}`}>{next.title.split(" · ")[0]}<Icon n="arrow" s={14} /></Link>
       </nav>
     </article>
   );
 }
 
-// ───────────────────────── parcours ─────────────────────────
+// ───────────────────────── page : parcours ─────────────────────────
 function Journey({ lang }: { lang: Lang }) {
   const L = (x: T) => x[lang];
-  return (
-    <div className="wrap">
-      <PageHead eyebrow={lang === "fr" ? "2021 — aujourd'hui" : "2021 — today"} title={L(ui.nav.experience)} sub={L(ui.journeySub)} />
-      <div className="journey">
-        <ol className="timeline">
-          {experience.map((e) => (
-            <li key={e.org + e.when}>
-              <span className="when">{e.when}</span>
-              <h3>{L(e.title)}</h3>
-              <p className="org">{e.org} · {L(e.place)}</p>
-              <ul>{e.points.map((pt, i) => <li key={i}>{L(pt)}</li>)}</ul>
-              {e.stack.length > 0 && <div className="chips">{e.stack.map((s) => <span key={s} className="chip">{s}</span>)}</div>}
-            </li>
-          ))}
-        </ol>
-        <div className="side-cards">
-          <div className="card pad"><p className="eyebrow">{L(ui.education)}</p><h3>{L(education.title)}</h3><p className="org">{education.org}</p><span className="when">{education.when}</span></div>
-          <div className="card pad"><p className="eyebrow">{L(ui.leadership)}</p>{leadership.map((x) => <div key={x.org} className="lead-row"><b>{x.org}</b><span>{L(x.title)}</span><span className="when">{x.when}</span></div>)}</div>
-          <div className="card pad"><p className="eyebrow">{L(ui.languages)}</p>{languages.map((x) => <div key={x.name.en} className="langrow"><span>{L(x.name)}</span><span className="pill">{L(x.level)}</span></div>)}</div>
-          <a className="btn ghost" href={profile.cv} download>{L(ui.downloadCv)}<Icon n="down" s={16} /></a>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ───────────────────────── certifications ─────────────────────────
-function Certs({ lang }: { lang: Lang }) {
-  const L = (x: T) => x[lang];
-  return (
-    <div className="wrap">
-      <PageHead eyebrow={`${certifications.length} certifications`} title={L(ui.nav.certs)} sub={L(ui.certsSub)} />
-      <div className="cert-grid">
-        {certifications.map((c) => (
-          <article key={c.id} className="card cert">
-            <div className="cert-top">
-              {c.badge ? <img src={c.badge} alt="" width={56} height={56} loading="lazy" decoding="async" /> : <span className="badge-ph big" aria-hidden="true">{c.issuer.slice(0, 1)}</span>}
-              <span className="num dim">{c.date ? c.date.split("-").reverse().join("/") : L(ui.undated)}</span>
-            </div>
-            <h3>{c.name}</h3>
-            <p className="dim">{c.issuer}{c.hours && ` · ${c.hours}`}</p>
-            <div className="chips">{c.tags.map((t) => <span key={t} className="chip">{t}</span>)}</div>
-            <div className="cert-links">
-              <a className="btn sm ghost" href={c.pdf} target="_blank" rel="noopener noreferrer">{L(ui.viewPdf)}<Icon n="out" s={14} /></a>
-              {c.verify && <a className="btn sm" href={c.verify} target="_blank" rel="noopener noreferrer"><Icon n="check" s={14} />{L(ui.verify)}</a>}
-            </div>
-          </article>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ───────────────────────── compétences : prouvées par l'usage ─────────────────────────
-function evidence(skill: string) {
-  const s = skill.toLowerCase();
-  const hit = (x: string) => x.toLowerCase() === s || x.toLowerCase().startsWith(s + " ") || (s.length > 3 && x.toLowerCase().includes(s));
-  return [
-    ...projects.filter((p) => p.stack.some(hit)).map((p) => ({ label: p.title.split(" · ")[0], to: `/projects/${p.id}` })),
-    ...experience.filter((e) => e.stack.some(hit)).map((e) => ({ label: e.org, to: "/journey" })),
-  ].filter((v, i, a) => a.findIndex((w) => w.label === v.label) === i);
-}
-
-function Skills({ lang }: { lang: Lang }) {
-  const L = (x: T) => x[lang];
-  return (
-    <div className="wrap">
-      <PageHead eyebrow={lang === "fr" ? "Prouvées par l'usage" : "Proven in use"} title={L(ui.nav.skills)} sub={L(ui.skillsSub)} />
-      <div className="skill-groups">
-        {skills.map((g) => (
-          <section key={g.group.en} className="card pad skill-group">
-            <h2>{L(g.group)}</h2>
-            <ul className="skill-list">
-              {g.items.map((s) => {
-                const ev = evidence(s);
-                return (
-                  <li key={s}>
-                    <span className="skill-name">{s}</span>
-                    <span className="skill-ev">
-                      {ev.length ? ev.map((e) => <Link key={e.label} to={e.to} className="ev">{e.label}</Link>) : <span className="dim">{lang === "fr" ? "formation" : "coursework"}</span>}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ───────────────────────── contact ─────────────────────────
-function Contact({ lang }: { lang: Lang }) {
-  const [copied, setCopied] = useState(false);
   const fr = lang === "fr";
   return (
-    <div className="wrap contact">
-      <PageHead eyebrow={fr ? "Contact" : "Contact"} title={ui.contactTitle[lang]} sub={ui.contactText[lang]} />
-      <div className="contact-main">
-        <a className="big-mail" href={`mailto:${profile.email}`}>{profile.email}<Icon n="out" s={30} /></a>
-        <button className="btn ghost" onClick={() => { navigator.clipboard?.writeText(profile.email); setCopied(true); setTimeout(() => setCopied(false), 1800); }}>
-          <Icon n={copied ? "check" : "copy"} s={16} />{copied ? ui.copied[lang] : ui.copy[lang]}
-        </button>
+    <>
+      <PageHead title={fr ? "Parcours" : "Journey"} lang={lang} />
+      <Visual title={fr ? "Diagramme de Gantt" : "Gantt chart"} sub="2021 – 2026"><Gantt lang={lang} /></Visual>
+      <div className="grid g-xp">
+        {experience.map((e) => (
+          <Visual key={e.org + e.when} title={e.org} sub={`${e.when} · ${L(e.place)}`}>
+            <p className="xp-title">{L(e.title)}</p>
+            <ul className="bul">{e.points.map((pt, i) => <li key={i}>{L(pt)}</li>)}</ul>
+            {e.stack.length > 0 && <div className="chips">{e.stack.map((s) => <span key={s} className="chip">{s}</span>)}</div>}
+          </Visual>
+        ))}
+        <Visual title={L(ui.education)} sub={education.when}>
+          <p className="xp-title">{L(education.title)}</p><p className="muted">{education.org}</p>
+        </Visual>
+        <Visual title={L(ui.languages)}>
+          <table className="grid-t"><tbody>{languages.map((x) => <tr key={x.name.en}><td>{L(x.name)}</td><td className="muted">{L(x.level)}</td></tr>)}</tbody></table>
+        </Visual>
       </div>
-      <div className="contact-grid">
-        <a className="card pad clink" href={profile.linkedin} target="_blank" rel="noopener noreferrer"><Icon n="linkedin" s={22} /><b>LinkedIn</b><span className="dim">said-mhamdi-6785a820a</span></a>
-        <a className="card pad clink" href={profile.github} target="_blank" rel="noopener noreferrer"><Icon n="github" s={22} /><b>GitHub</b><span className="dim">Said-MHD</span></a>
-        <a className="card pad clink" href={profile.cv} download><Icon n="down" s={22} /><b>CV</b><span className="dim">PDF</span></a>
-        <div className="card pad clink"><Icon n="pin" s={22} /><b>{fr ? "Localisation" : "Location"}</b><span className="dim">{profile.location[lang]}</span></div>
+    </>
+  );
+}
+
+// ───────────────────────── page : compétences (matrice) ─────────────────────────
+function Skills({ lang, f }: { lang: Lang; f: Filters }) {
+  const L = (x: T) => x[lang];
+  const fr = lang === "fr";
+  const cols = applyF({ ...f, tech: null }).sort((a, b) => Number(b.year) - Number(a.year));
+  const active = [f.year, f.cat && catLabel(f.cat, lang)].filter(Boolean) as string[];
+  return (
+    <>
+      <PageHead title={fr ? "Compétences" : "Skills"} active={active} lang={lang} />
+      <p className="intro muted">{L(ui.skillsSub)}</p>
+      <Visual title={fr ? "Matrice compétences × projets" : "Skills × projects matrix"} sub={fr ? "Un point = la compétence a servi dans ce projet" : "A dot = the skill was used in that project"}>
+        <div className="scroll-x">
+          <table className="matrix">
+            <thead><tr><th>{fr ? "Compétence" : "Skill"}</th>{cols.map((p) => <th key={p.id}><Link to={`/projects/${p.id}`}>{p.title.split(" · ")[0]}</Link></th>)}<th>{fr ? "Total" : "Total"}</th></tr></thead>
+            {skills.map((g) => (
+              <tbody key={g.group.en}>
+                <tr className="mgroup"><th colSpan={cols.length + 2}>{L(g.group)}</th></tr>
+                {g.items.map((s) => {
+                  const n = cols.filter((p) => usesTech(p, s)).length;
+                  const xp = experience.filter((e) => e.stack.some(hitFor(s))).map((e) => e.org);
+                  return (
+                    <tr key={s}>
+                      <th scope="row">{s}{xp.length > 0 && <small>{xp.join(", ")}</small>}</th>
+                      {cols.map((p) => <td key={p.id} className="dotc">{usesTech(p, s) ? <i aria-label={fr ? "utilisée" : "used"} /> : <span aria-hidden="true" />}</td>)}
+                      <td className="num">{n}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      </Visual>
+    </>
+  );
+}
+
+// ───────────────────────── page : certifications ─────────────────────────
+function Certs({ lang }: { lang: Lang }) {
+  const L = (x: T) => x[lang];
+  const fr = lang === "fr";
+  return (
+    <>
+      <PageHead title={fr ? "Certifications" : "Certifications"} lang={lang} />
+      <div className="cards">
+        <div className="kcard accent"><span className="kv">{certifications.length}</span><span className="kl">{fr ? "certifications" : "certifications"}</span></div>
+        <div className="kcard"><span className="kv">{new Set(certifications.map((c) => c.issuer)).size}</span><span className="kl">{fr ? "organismes" : "issuers"}</span></div>
+        <div className="kcard"><span className="kv">{certifications.filter((c) => c.verify).length}</span><span className="kl">{fr ? "vérifiable en ligne" : "verifiable online"}</span></div>
       </div>
+      <Visual title={fr ? "Liste des certifications" : "Certifications list"} sub={L(ui.certsSub)}>
+        <div className="scroll-x">
+          <table className="grid-t">
+            <thead><tr><th>{fr ? "Certification" : "Certification"}</th><th className="hide-sm">{L(ui.issuer)}</th><th>{L(ui.date)}</th><th>{fr ? "Preuve" : "Proof"}</th></tr></thead>
+            <tbody>
+              {certifications.map((c) => (
+                <tr key={c.id}>
+                  <td className="cname">{c.badge ? <img src={c.badge} alt="" width={32} height={32} loading="lazy" decoding="async" /> : <span className="bph" aria-hidden="true">{c.issuer[0]}</span>}<span><b>{c.name}</b><small className="muted">{c.issuer}{c.hours && ` · ${c.hours}`}</small></span></td>
+                  <td className="hide-sm muted">{c.issuer}</td>
+                  <td className="num">{c.date ? c.date.split("-").reverse().join("/") : L(ui.undated)}</td>
+                  <td className="proof"><a href={c.pdf} target="_blank" rel="noopener noreferrer" className="alink">PDF<Icon n="out" s={13} /></a>{c.verify && <a href={c.verify} target="_blank" rel="noopener noreferrer" className="alink ok"><Icon n="check" s={13} />{L(ui.verify)}</a>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Visual>
+    </>
+  );
+}
+
+// ───────────────────────── page : requête SQL ─────────────────────────
+function SqlLine({ text }: { text: string }) {
+  const parts = text.split(/('[^']*'|\b(?:SELECT|FROM|WHERE|AND|ORDER BY|LIMIT|LIKE|DESC|ASC)\b)/g);
+  return <>{parts.map((p, i) => /^'/.test(p) ? <span key={i} className="tok-str">{p}</span> : /^(SELECT|FROM|WHERE|AND|ORDER BY|LIMIT|LIKE|DESC|ASC)$/.test(p) ? <span key={i} className="tok-kw">{p}</span> : <span key={i}>{p}</span>)}</>;
+}
+function Sql({ lang }: { lang: Lang }) {
+  const fr = lang === "fr";
+  const first = "SELECT * FROM engineers WHERE name = 'Said Mhamdi';";
+  const [q, setQ] = useState("");
+  const [ran, setRan] = useState<{ q: string; r: Result } | null>(null);
+  const exec = (text: string) => { if (!text.trim()) return; setRan({ q: text, r: run(text, lang) }); setQ(""); };
+  const r = ran?.r;
+  return (
+    <>
+      <PageHead title={fr ? "Requête SQL" : "SQL query"} lang={lang} />
+      <p className="intro muted">{fr ? "Les données de ce rapport sont aussi interrogeables en SQL, directement dans votre navigateur. Tapez \\dt pour voir les tables." : "This report's data can also be queried in SQL, right in your browser. Type \\dt to see the tables."}</p>
+      <Visual title={fr ? "Éditeur de requête" : "Query editor"} className="v-sql">
+        <form className="sql-input" onSubmit={(e) => { e.preventDefault(); exec(q); }}>
+          <input value={q} onChange={(e) => setQ(e.target.value)} spellCheck={false} autoComplete="off" autoCapitalize="off" placeholder={ui.tryIt[lang]} aria-label={ui.tryIt[lang]} />
+          <button className="btn sm" type="submit">{ui.run[lang]}</button>
+        </form>
+        <div className="examples">{examples.map((x) => <button key={x} type="button" onClick={() => exec(x)}>{x.replace(/;$/, "")}</button>)}</div>
+        <pre className="query"><SqlLine text={ran ? ran.q : first} /></pre>
+        <div aria-live="polite">
+          {!ran && <table className="grid-t"><thead><tr><th>name</th><th>role</th><th>location</th></tr></thead><tbody><tr><td>{profile.name}</td><td>{profile.role[lang]}</td><td>{profile.location[lang]}</td></tr></tbody></table>}
+          {r?.kind === "rows" && (
+            <>
+              <div className="scroll-x"><table className="grid-t"><thead><tr>{r.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{r.rows.map((row, i) => <tr key={i}>{r.columns.map((c) => <td key={c}>{String(row[c])}</td>)}</tr>)}</tbody></table></div>
+              <p className="rows">{r.rows.length === 0 ? ui.noRows[lang] : `${r.rows.length} ${fr ? (r.rows.length > 1 ? "lignes" : "ligne") : (r.rows.length > 1 ? "rows" : "row")}`}</p>
+            </>
+          )}
+          {r?.kind === "error" && <div className="sql-err"><b>{r.message}</b>{r.hint && <span>{r.hint}</span>}</div>}
+          {r?.kind === "info" && <p className="rows">{r.message}</p>}
+        </div>
+      </Visual>
+    </>
+  );
+}
+
+// ───────────────────────── page : contact ─────────────────────────
+function Contact({ lang }: { lang: Lang }) {
+  const fr = lang === "fr";
+  const [copied, setCopied] = useState(false);
+  return (
+    <>
+      <PageHead title={ui.contactTitle[lang]} lang={lang} />
+      <div className="grid g-two">
+        <Visual title="Email" sub={ui.contactText[lang]}>
+          <a className="bigmail" href={`mailto:${profile.email}`}>{profile.email}</a>
+          <div className="cta">
+            <a className="btn sm" href={`mailto:${profile.email}`}><Icon n="mail" s={15} />{fr ? "Écrire" : "Write"}</a>
+            <button className="btn sm ghost" onClick={() => { navigator.clipboard?.writeText(profile.email); setCopied(true); setTimeout(() => setCopied(false), 1800); }}><Icon n={copied ? "check" : "copy"} s={14} />{copied ? ui.copied[lang] : ui.copy[lang]}</button>
+          </div>
+        </Visual>
+        <Visual title={fr ? "Liens" : "Links"}>
+          <table className="grid-t"><tbody>
+            <tr><td><Icon n="linkedin" s={16} /> LinkedIn</td><td><a className="alink" href={profile.linkedin} target="_blank" rel="noopener noreferrer">said-mhamdi-6785a820a<Icon n="out" s={13} /></a></td></tr>
+            <tr><td><Icon n="github" s={16} /> GitHub</td><td><a className="alink" href={profile.github} target="_blank" rel="noopener noreferrer">Said-MHD<Icon n="out" s={13} /></a></td></tr>
+            <tr><td><Icon n="down" s={16} /> CV</td><td><a className="alink" href={profile.cv} download>PDF</a></td></tr>
+            <tr><td><Icon n="pin" s={16} /> {fr ? "Lieu" : "Location"}</td><td className="muted">{profile.location[lang]}</td></tr>
+          </tbody></table>
+        </Visual>
+      </div>
+    </>
+  );
+}
+
+// ───────────────────────── visuel Q&A ─────────────────────────
+function answer(q: string, lang: Lang) {
+  const s = q.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  let best = { score: 0, a: ui.askUnknown[lang] };
+  for (const x of faq) {
+    const score = x.keys.filter((k) => { const key = k.normalize("NFD").replace(/[̀-ͯ]/g, ""); return key.length <= 3 ? new RegExp(`(^|[^a-z])${key}([^a-z]|$)`).test(s) : s.includes(key); }).length;
+    if (score > best.score) best = { score, a: x.a[lang] };
+  }
+  return best.a;
+}
+function QA({ lang }: { lang: Lang }) {
+  const [q, setQ] = useState("");
+  const [a, setA] = useState<{ q: string; a: string } | null>(null);
+  const sugg = useMemo(() => (lang === "fr" ? ["Ton PFE ?", "Ta stack ?", "Tes certifs ?", "Te contacter ?"] : ["Your final project?", "Your stack?", "Your certs?", "How to reach you?"]), [lang]);
+  const ask = (text: string) => { if (text.trim()) { setA({ q: text, a: answer(text, lang) }); setQ(""); } };
+  return (
+    <div className="qa">
+      <form onSubmit={(e) => { e.preventDefault(); ask(q); }}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ui.askHint[lang]} aria-label={ui.askHint[lang]} />
+        <button className="btn sm" type="submit" aria-label={lang === "fr" ? "Demander" : "Ask"}><Icon n="send" s={15} /></button>
+      </form>
+      <div className="sugg">{sugg.map((s) => <button key={s} onClick={() => ask(s)}>{s}</button>)}</div>
+      <div className="qa-out" aria-live="polite">{a ? <><b>{a.q}</b><p>{a.a}</p></> : <p className="muted">{ui.askHello[lang]}</p>}</div>
     </div>
   );
 }
 
 function NotFound({ lang }: { lang: Lang }) {
   return (
-    <div className="wrap nf">
-      <p className="eyebrow num">SELECT * FROM pages WHERE path = :url; — 0 {lang === "fr" ? "ligne" : "rows"}</p>
+    <div className="nf">
       <h1>404</h1>
-      <p className="lead">{ui.notFound[lang]}</p>
-      <Link to="/" className="btn">{ui.home[lang]}<Icon n="arrow" s={16} /></Link>
+      <p className="muted">{ui.notFound[lang]}</p>
+      <Link to="/" className="btn sm">{ui.home[lang]}<Icon n="arrow" s={15} /></Link>
     </div>
-  );
-}
-
-// ───────────────────────── palette & assistant ─────────────────────────
-function Palette({ lang, onClose, go, onCv, onLang }: { lang: Lang; onClose: () => void; go: (to: string) => void; onCv: () => void; onLang: () => void }) {
-  const [q, setQ] = useState("");
-  const [i, setI] = useState(0);
-  const items = useMemo(() => {
-    const all = [
-      ...PAGES.map((p) => ({ label: NAV[p.id][lang], hint: lang === "fr" ? "Page" : "Page", run: () => go(p.path) })),
-      ...projects.map((p) => ({ label: p.title, hint: lang === "fr" ? "Projet" : "Project", run: () => go(`/projects/${p.id}`) })),
-      { label: lang === "fr" ? "Télécharger le CV" : "Download CV", hint: "PDF", run: onCv },
-      { label: lang === "fr" ? "Switch to English" : "Passer en français", hint: lang === "fr" ? "Langue" : "Language", run: onLang },
-    ];
-    return all.filter((x) => x.label.toLowerCase().includes(q.toLowerCase()));
-  }, [q, lang, go, onCv, onLang]);
-  return (
-    <div className="overlay" onClick={onClose}>
-      <div className="palette" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={ui.palette[lang]}>
-        <input autoFocus value={q} placeholder={ui.palette[lang]} aria-label={ui.palette[lang]} onChange={(e) => { setQ(e.target.value); setI(0); }}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown") { e.preventDefault(); setI((x) => Math.min(items.length - 1, x + 1)); }
-            if (e.key === "ArrowUp") { e.preventDefault(); setI((x) => Math.max(0, x - 1)); }
-            if (e.key === "Enter") items[i]?.run();
-          }} />
-        <ul role="listbox">{items.map((x, k) => <li key={x.label} role="option" aria-selected={k === i} className={k === i ? "on" : ""} onMouseEnter={() => setI(k)} onClick={x.run}><span>{x.label}</span><span className="dim">{x.hint}</span></li>)}</ul>
-      </div>
-    </div>
-  );
-}
-
-function answer(q: string, lang: Lang) {
-  const s = q.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-  let best = { score: 0, a: ui.askUnknown[lang] };
-  for (const f of faq) {
-    const score = f.keys.filter((k) => {
-      const key = k.normalize("NFD").replace(/[̀-ͯ]/g, "");
-      return key.length <= 3 ? new RegExp(`(^|[^a-z])${key}([^a-z]|$)`).test(s) : s.includes(key);
-    }).length;
-    if (score > best.score) best = { score, a: f.a[lang] };
-  }
-  return best.a;
-}
-
-function Ask({ lang, open, setOpen }: { lang: Lang; open: boolean; setOpen: (b: boolean) => void }) {
-  const [msgs, setMsgs] = useState<{ me: boolean; text: string }[]>([]);
-  const [q, setQ] = useState("");
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { box.current?.scrollTo(0, box.current.scrollHeight); }, [msgs, open]);
-  const send = (text: string) => { if (!text.trim()) return; setMsgs((m) => [...m, { me: true, text }, { me: false, text: answer(text, lang) }]); setQ(""); };
-  const sugg = lang === "fr" ? ["Ton PFE ?", "Ta stack ?", "Tes certifs ?", "Te contacter ?"] : ["Your final project?", "Your stack?", "Your certs?", "How to reach you?"];
-  return (
-    <>
-      <button className="ask-fab" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={ui.askTitle[lang]}><Icon n={open ? "close" : "chat"} s={20} /><span>{ui.askTitle[lang]}</span></button>
-      {open && (
-        <div className="ask" role="dialog" aria-label={ui.askTitle[lang]}>
-          <div className="ask-head"><b>{ui.askTitle[lang]}</b><span className="dim">{ui.askHint[lang]}</span></div>
-          <div className="ask-msgs" ref={box}>
-            <div className="msg bot">{ui.askHello[lang]}</div>
-            {msgs.map((m, i) => <div key={i} className={"msg " + (m.me ? "me" : "bot")}>{m.text}</div>)}
-          </div>
-          <div className="sugg">{sugg.map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}</div>
-          <form onSubmit={(e) => { e.preventDefault(); send(q); }}>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ui.askHint[lang]} aria-label={ui.askHint[lang]} />
-            <button className="ibtn solid" type="submit" aria-label={lang === "fr" ? "Envoyer" : "Send"}><Icon n="send" s={16} /></button>
-          </form>
-        </div>
-      )}
-    </>
   );
 }
