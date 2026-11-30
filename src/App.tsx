@@ -8,7 +8,7 @@ import {
 } from "./data";
 import { examples, run, type Result } from "./sql";
 import { Link, Router, clean, useRoute } from "./router";
-import { Ambient, Art, Boot, TrophyToast, hue, setSound, sfx, unlock } from "./fx";
+import { Ambient, Art, Boot, TrophyToast, UNLOCKS, buzz, hue, setSound, sfx, unlock, useGamepad, useUnlocked } from "./fx";
 
 const tt = (fr: string, en: string): T => ({ fr, en });
 
@@ -162,7 +162,8 @@ function Home({ lang }: { lang: Lang }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const cur = items[i];
   const open = (to: string) => { sfx("open"); go(to); };
-  const move = (d: number) => { const n = Math.max(0, Math.min(items.length - 1, i + d)); if (n !== i) sfx("tick"); setI(n); refs.current[n]?.focus(); refs.current[n]?.scrollIntoView({ block: "nearest", inline: "nearest" }); };
+  const move = (d: number) => { const n = Math.max(0, Math.min(items.length - 1, i + d)); if (n !== i) { sfx("tick"); buzz(); } setI(n); refs.current[n]?.focus(); refs.current[n]?.scrollIntoView({ block: "nearest", inline: "nearest" }); };
+  useGamepad({ left: () => move(-1), right: () => move(1), ok: () => open(items[i].to), back: () => history.back() });
   const onKey = (e: RKey) => {
     if (e.key === "ArrowRight") { e.preventDefault(); move(1); }
     if (e.key === "ArrowLeft") { e.preventDefault(); move(-1); }
@@ -249,6 +250,14 @@ function Hub({ p, lang }: { p: Project; lang: Lang }) {
           {p.private && <a className="cta" href={`mailto:${profile.email}?subject=${encodeURIComponent("Démo " + p.title)}`}><Icon n="lock" s={15} />{fr ? "Demander une démo" : "Request a demo"}</a>}
         </div>
       </div>
+      {p.demo && (
+        <section className="block trailer">
+          <h2 className="bt">{fr ? "Démo réelle" : "Real demo"}</h2>
+          <video className="player" src={`/demos/${p.demo}.mp4`} poster={`/demos/${p.demo}.jpg`} controls muted autoPlay loop playsInline preload="metadata"
+            aria-label={fr ? `Démo enregistrée de ${p.title}` : `Recorded demo of ${p.title}`} />
+          <p className="cap">{fr ? "Enregistrée sur le vrai projet, sans montage." : "Recorded on the real project, no editing."}</p>
+        </section>
+      )}
       {p.metrics.length > 0 && (
         <section className="block">
           <h2 className="bt">{fr ? "Activités" : "Activities"}</h2>
@@ -286,6 +295,7 @@ const CATS: { id: string; label: T }[] = [
 function Library({ lang }: { lang: Lang }) {
   const L = (x: T) => x[lang];
   const [cat, setCat] = useState("all");
+  const [hot, setHot] = useState<string | null>(null);
   const list = ORDER.filter((p) => cat === "all" || p.cat === cat);
   return (
     <section className="page">
@@ -295,8 +305,8 @@ function Library({ lang }: { lang: Lang }) {
       </div>
       <div className="lib">
         {list.map((p) => (
-          <Link key={p.id} to={`/projects/${p.id}`} className="libitem">
-            <Art p={p} />
+          <Link key={p.id} to={`/projects/${p.id}`} className="libitem" onMouseEnter={() => setHot(p.id)} onMouseLeave={() => setHot(null)} onFocus={() => setHot(p.id)} onBlur={() => setHot(null)}>
+            <Art p={p} play={hot === p.id} />
             <span className="lt">{short(p)}</span>
             <span className="ls">{p.year} · {madeAt(p.madeAt, lang)}{p.private ? (lang === "fr" ? " · privé" : " · private") : ""}</span>
           </Link>
@@ -370,6 +380,7 @@ function Trophies({ lang }: { lang: Lang }) {
           </li>
         ))}
       </ul>
+      <VisitorTrophies lang={lang} />
       <section className="block">
         <h2 className="bt">{fr ? "Trophées de projet" : "Project trophies"}</h2>
         <ul className="trophies">
@@ -517,6 +528,21 @@ function NotFound({ lang }: { lang: Lang }) {
       <h1 className="big">404</h1>
       <p className="desc">{ui.notFound[lang]}</p>
       <Link to="/" className="cta">{ui.home[lang]}</Link>
+    </section>
+  );
+}
+
+function VisitorTrophies({ lang }: { lang: Lang }) {
+  const n = useUnlocked();
+  const total = Object.keys(UNLOCKS).length;
+  const fr = lang === "fr";
+  return (
+    <section className="block">
+      <h2 className="bt">{fr ? "Vos trophées de visiteur" : "Your visitor trophies"}</h2>
+      <div className="card visitor">
+        <div className="vbar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={n ?? 0} aria-label={fr ? "Trophées débloqués" : "Trophies unlocked"}><i style={{ width: `${((n ?? 0) / total) * 100}%` }} /></div>
+        <p><b>{n ?? 0} / {total}</b> {fr ? "débloqués en explorant ce portfolio. Indices : ouvrez un projet, lancez une requête SQL." : "unlocked while exploring this portfolio. Hints: open a project, run an SQL query."}</p>
+      </div>
     </section>
   );
 }

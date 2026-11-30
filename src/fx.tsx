@@ -1,6 +1,6 @@
 // Effets de la console : sons d'interface (synthétisés, aucun fichier), fond vivant, démarrage,
 // trophées débloqués et jaquettes générées. Tout se calme avec « réduire les animations ».
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Lang, Project } from "./data";
 
 // ───────────────────────── sons ─────────────────────────
@@ -138,7 +138,18 @@ export function Boot({ lang, onDone }: { lang: Lang; onDone: () => void }) {
 
 // ───────────────────────── jaquettes générées ─────────────────────────
 export function hue(id: string) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
-export function Art({ p, big }: { p: Project; big?: boolean }) {
+export function Art({ p, big, play }: { p: Project; big?: boolean; play?: boolean }) {
+  if (p.demo && big) return (
+    <span className="art big demo" aria-hidden="true">
+      <video src={`/demos/${p.demo}.mp4`} poster={`/demos/${p.demo}.jpg`} autoPlay muted loop playsInline preload="auto" />
+    </span>
+  );
+  if (p.demo) return (
+    <span className="art demo" aria-hidden="true">
+      {play ? <video src={`/demos/${p.demo}.mp4`} poster={`/demos/${p.demo}.jpg`} autoPlay muted loop playsInline /> : <img src={`/demos/${p.demo}.jpg`} alt="" loading="lazy" decoding="async" />}
+      <i className="play-badge"><svg viewBox="0 0 24 24" width="12" height="12"><path d="M7 5l12 7-12 7z" fill="currentColor" /></svg>Démo</i>
+    </span>
+  );
   const h = hue(p.id);
   let s = h + 11; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
   const id = `${p.id}-${big ? "b" : "s"}`;
@@ -170,4 +181,37 @@ export function Art({ p, big }: { p: Project; big?: boolean }) {
       {!big && <b>{initials}</b>}
     </span>
   );
+}
+
+// ───────────────────────── manette ─────────────────────────
+export function useGamepad(on: { left: () => void; right: () => void; ok: () => void; back: () => void }) {
+  const ref = useRef(on); ref.current = on;
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("getGamepads" in navigator)) return;
+    let raf = 0; let prev: Record<string, boolean> = {}; let lastAxis = 0;
+    const loop = (t: number) => {
+      const pad = [...navigator.getGamepads()].find(Boolean);
+      if (pad) {
+        const b = (i: number) => !!pad.buttons[i]?.pressed;
+        const now: Record<string, boolean> = { left: b(14), right: b(15), ok: b(0), back: b(1) };
+        for (const k of Object.keys(now)) if (now[k] && !prev[k]) ref.current[k as keyof typeof on]();
+        prev = now;
+        const ax = pad.axes[0] ?? 0;
+        if (Math.abs(ax) > 0.6 && t - lastAxis > 220) { lastAxis = t; (ax > 0 ? ref.current.right : ref.current.left)(); }
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    const start = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); };
+    addEventListener("gamepadconnected", start);
+    if ([...navigator.getGamepads()].some(Boolean)) start();
+    return () => { removeEventListener("gamepadconnected", start); cancelAnimationFrame(raf); };
+  }, []);
+}
+/** Petite vibration sur téléphone (ignorée ailleurs). */
+export const buzz = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* pas de vibreur */ } };
+/** Trophées du visiteur déjà débloqués (lu après l'affichage, pour rester identique au pré-rendu). */
+export function useUnlocked() {
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => { try { setN(JSON.parse(localStorage.getItem("said_trophies") || "[]").length); } catch { setN(0); } }, []);
+  return n;
 }

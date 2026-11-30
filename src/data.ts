@@ -29,7 +29,7 @@ export const kpis: { value: number; suffix?: string; label: T; source: T }[] = [
 export type Project = {
   id: string; title: string; kind: T; year: string; oneLiner: T; stack: string[];
   metrics: { v: string; l: T }[]; challenge: T; role: T; decisions: T[]; result: T;
-  links: { label: string; href: string }[]; featured?: boolean; private?: boolean; madeAt: string; cat?: "data" | "web" | "tools";
+  links: { label: string; href: string }[]; featured?: boolean; private?: boolean; madeAt: string; cat?: "data" | "web" | "tools"; demo?: string;
 };
 
 export const projects: Project[] = [
@@ -83,7 +83,7 @@ export const projects: Project[] = [
     links: [],
   },
   {
-    id: "greenflux", cat: "data", featured: true, year: "2025", madeAt: "Équipe",
+    id: "greenflux", demo: "greenflux", cat: "data", featured: true, year: "2025", madeAt: "Équipe",
     title: "Green Flux · Portail SAP",
     kind: t("Portail BI · SAP MM / PM", "BI portal · SAP MM / PM"),
     oneLiner: t("Un portail Angular qui ouvre à chaque profil SAP (achats, maintenance) son propre rapport Power BI.", "An Angular portal that opens each SAP profile (purchasing, maintenance) its own Power BI report."),
@@ -104,7 +104,7 @@ export const projects: Project[] = [
     links: [{ label: "Démo", href: "https://said-mhd.github.io/greenflux/" }, { label: "GitHub", href: "https://github.com/Said-MHD/greenflux" }],
   },
   {
-    id: "saidkeep", cat: "tools", year: "2026", madeAt: "Personnel",
+    id: "saidkeep", demo: "saidkeep", cat: "tools", year: "2026", madeAt: "Personnel",
     title: "SaidKeep",
     kind: t("Extension navigateur · Vie privée", "Browser extension · Privacy"),
     oneLiner: t("Une extension Chrome / Brave qui garde une copie locale de l'historique et retrouve les pages supprimées.", "A Chrome / Brave extension that keeps a local copy of your history and recovers deleted pages."),
@@ -125,7 +125,7 @@ export const projects: Project[] = [
     links: [{ label: "GitHub", href: "https://github.com/Said-MHD/web_prjt" }],
   },
   {
-    id: "saidpendu", cat: "tools", year: "2026", madeAt: "Personnel", private: true,
+    id: "saidpendu", demo: "pendu", cat: "tools", year: "2026", madeAt: "Personnel", private: true,
     title: "SaïdPendu",
     kind: t("Jeu en C · Terminal", "C game · Terminal"),
     oneLiner: t("Le jeu du pendu en C : trois niveaux, mode deux joueurs et meilleur score sauvegardé.", "Hangman in C: three levels, two-player mode and a saved high score."),
@@ -146,7 +146,7 @@ export const projects: Project[] = [
     links: [],
   },
   {
-    id: "github-bot", cat: "tools", year: "2026", madeAt: "Personnel", title: "GitHub Workflow Bot",
+    id: "github-bot", demo: "githubbot", cat: "tools", year: "2026", madeAt: "Personnel", title: "GitHub Workflow Bot",
     kind: t("Outil développeur · CLI", "Developer tooling · CLI"),
     oneLiner: t("Génère un squelette de projet Python, propose des messages de commit et les commandes Git exactes.", "Generates a Python project skeleton, suggests commit messages and the exact Git commands."),
     stack: ["Python", "Conventional Commits", "CLI"],
@@ -189,7 +189,7 @@ export const projects: Project[] = [
     links: [{ label: "GitHub", href: "https://github.com/Said-MHD/PiDev-javaFx" }],
   },
   {
-    id: "organizer", cat: "tools", year: "2026", madeAt: "Personnel", title: "Smart File Organizer",
+    id: "organizer", demo: "organizer", cat: "tools", year: "2026", madeAt: "Personnel", title: "Smart File Organizer",
     kind: t("Automatisation · CLI", "Automation · CLI"),
     oneLiner: t("Range automatiquement un dossier en désordre par catégories, sans écraser de doublon.", "Automatically sorts a messy folder into categories, duplicate-safe."),
     stack: ["Python"], metrics: [],

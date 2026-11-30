@@ -357,6 +357,21 @@ html.boot-out .boot-screen { animation: bootOut .65s ease forwards; }
 /* le fond ne s'anime qu'une fois la page charg�e */
 html:not(.alive) .orb, html:not(.alive) .waves, html:not(.alive) .dust b, html:not(.alive) .backdrop > * { animation-play-state: paused; }
 html:not(.alive) .dust { visibility: hidden; }
+/* démos réelles */
+.art.demo { background: #0B1220; }
+.art.demo img, .art.demo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.art.big.demo video { object-position: center; }
+.tile .art.demo b { display: none; }
+.play-badge { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 6px; border-radius: 999px; background: rgb(0 0 0 / .62); color: #fff; font: 600 11px "IBM Plex Sans", sans-serif; font-style: normal; letter-spacing: .02em; }
+.tile .play-badge { left: 6px; bottom: 6px; padding: 2px 6px; font-size: 10px; }
+.tile:not(.sel) .play-badge { display: none; }
+.trailer .player { display: block; width: 100%; max-width: 960px; aspect-ratio: 16 / 9; border-radius: 18px; background: #000; box-shadow: 0 0 0 1px var(--line), 0 30px 70px rgb(0 0 0 / .55); }
+.trailer .cap { margin-top: 10px; font-size: 14px; color: var(--dim); font-weight: 400; }
+.visitor { padding: 20px 22px; display: grid; gap: 12px; }
+.visitor .vbar { height: 10px; border-radius: 999px; background: rgb(255 255 255 / .12); overflow: hidden; }
+.visitor .vbar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #E8C25A, #FFF1B8); }
+.visitor p { color: var(--soft); font-weight: 400; }
+.visitor b { color: #fff; font-size: 18px; }
 /* calme pour qui le demande */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
