@@ -18,7 +18,7 @@ for (const q of examples) { const r = run(q, "fr"); check(`exemple « ${q} »`, 
 let r = rows("SELECT title FROM projects WHERE stack LIKE '%FastAPI%'");
 check("LIKE trouve DSCS", Array.isArray(r) && r.length === 1 && r[0].title.startsWith("DSCS"), JSON.stringify(r));
 r = rows("select title, year from projects where year >= 2026 order by title asc");
-check("minuscules + >= + ORDER BY", Array.isArray(r) && r.length === 4 && r.every((x) => x.year >= 2026), JSON.stringify(r?.map?.((x) => x.title)));
+check("minuscules + >= + ORDER BY", Array.isArray(r) && r.length === 6 && r.every((x) => x.year >= 2026), JSON.stringify(r?.map?.((x) => x.title)));
 r = rows("SELECT * FROM projects WHERE year = 2023");
 check("Wakkel Food en 2023", Array.isArray(r) && r.length === 1 && r[0].title === "Wakkel Food");
 r = rows("SELECT * FROM projects WHERE year = 2024");

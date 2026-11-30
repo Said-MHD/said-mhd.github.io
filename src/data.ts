@@ -29,12 +29,12 @@ export const kpis: { value: number; suffix?: string; label: T; source: T }[] = [
 export type Project = {
   id: string; title: string; kind: T; year: string; oneLiner: T; stack: string[];
   metrics: { v: string; l: T }[]; challenge: T; role: T; decisions: T[]; result: T;
-  links: { label: string; href: string }[]; featured?: boolean; private?: boolean; madeAt: string;
+  links: { label: string; href: string }[]; featured?: boolean; private?: boolean; madeAt: string; cat?: "data" | "web" | "tools";
 };
 
 export const projects: Project[] = [
   {
-    id: "dscs", featured: true, private: true, year: "2026", madeAt: "Tukhnanutha",
+    id: "dscs", cat: "data", featured: true, private: true, year: "2026", madeAt: "Tukhnanutha",
     title: "DSCS · Tukhnanutha Dashboard",
     kind: t("Projet de fin d'études · Plateforme de supervision", "Final-year project · Supervision platform"),
     oneLiner: t("Le cockpit stratégique d'un groupe : entités, KPI, finance, risques, conformité, audit.", "A group's strategic cockpit: entities, KPIs, finance, risk, compliance, audit."),
@@ -60,7 +60,7 @@ export const projects: Project[] = [
     links: [],
   },
   {
-    id: "saidsense", featured: true, private: true, year: "2026", madeAt: "Personnel",
+    id: "saidsense", cat: "tools", featured: true, private: true, year: "2026", madeAt: "Personnel",
     title: "SaidSense",
     kind: t("IA appliquée · Outil personnel", "Applied AI · Personal tool"),
     oneLiner: t("Un copilote de réunion qui entend la question, en français ou en derja, et propose une réponse vérifiée dans le code.", "A meeting copilot that hears the question, in French or Tunisian Arabic, and suggests an answer checked against the code."),
@@ -83,7 +83,70 @@ export const projects: Project[] = [
     links: [],
   },
   {
-    id: "github-bot", year: "2026", madeAt: "Personnel", title: "GitHub Workflow Bot",
+    id: "greenflux", cat: "data", featured: true, year: "2025", madeAt: "Équipe",
+    title: "Green Flux · Portail SAP",
+    kind: t("Portail BI · SAP MM / PM", "BI portal · SAP MM / PM"),
+    oneLiner: t("Un portail Angular qui ouvre à chaque profil SAP (achats, maintenance) son propre rapport Power BI.", "An Angular portal that opens each SAP profile (purchasing, maintenance) its own Power BI report."),
+    stack: ["Angular 19", "TypeScript", "Power BI Embedded", "SAP MM / PM", "GitHub Actions", "Playwright"],
+    metrics: [
+      { v: "22", l: t("vérifications navigateur réussies", "browser checks passing") },
+      { v: "2", l: t("modules SAP : MM et PM", "SAP modules: MM and PM") },
+      { v: "En ligne", l: t("publié sur GitHub Pages", "live on GitHub Pages") },
+    ],
+    challenge: t("Donner à chaque profil l'accès direct à son tableau de bord, sans exposer les rapports des autres.", "Give each profile direct access to its dashboard, without exposing the others' reports."),
+    role: t("Reprise du portail : connexion, routes protégées par rôle, page d'accueil, nettoyage du gabarit, publication automatique.", "Portal rework: sign-in, role-guarded routes, home page, template clean-up, automated publishing."),
+    decisions: [
+      t("Gardes de route par rôle, avec retour à la page demandée après la connexion.", "Role-based route guards, returning to the requested page after sign-in."),
+      t("Pages de démonstration du gabarit supprimées : il ne reste que ce qui sert.", "Template demo pages removed: only what is used remains."),
+      t("Publication par workflow GitHub Pages et routage compatible hébergement statique.", "Publishing through a GitHub Pages workflow, with routing that works on static hosting."),
+    ],
+    result: t("En ligne, 22 vérifications de bout en bout réussies dans un vrai navigateur.", "Live, with 22 end-to-end checks passing in a real browser."),
+    links: [{ label: "Démo", href: "https://said-mhd.github.io/greenflux/" }, { label: "GitHub", href: "https://github.com/Said-MHD/greenflux" }],
+  },
+  {
+    id: "saidkeep", cat: "tools", year: "2026", madeAt: "Personnel",
+    title: "SaidKeep",
+    kind: t("Extension navigateur · Vie privée", "Browser extension · Privacy"),
+    oneLiner: t("Une extension Chrome / Brave qui garde une copie locale de l'historique et retrouve les pages supprimées.", "A Chrome / Brave extension that keeps a local copy of your history and recovers deleted pages."),
+    stack: ["JavaScript", "Chrome MV3", "IndexedDB", "Playwright", "Node test"],
+    metrics: [
+      { v: "11", l: t("vérifications dans Chromium", "checks in Chromium") },
+      { v: "12", l: t("tests unitaires", "unit tests") },
+      { v: "0", l: t("donnée envoyée sur Internet", "bytes sent online") },
+    ],
+    challenge: t("Retrouver une page effacée de l'historique, sans que rien ne quitte l'ordinateur.", "Recover a page erased from history, without anything leaving the computer."),
+    role: t("Conception et développement complet.", "End-to-end design and development."),
+    decisions: [
+      t("Écoute des suppressions d'historique et copie locale dans IndexedDB.", "Listens to history deletions and keeps a local copy in IndexedDB."),
+      t("Restauration d'une page dans l'historique en un clic.", "One-click restore of a page into history."),
+      t("Aucune connexion réseau autorisée par la politique de sécurité ; navigation privée exclue.", "No network connection allowed by the security policy; private browsing excluded."),
+    ],
+    result: t("Testée dans un vrai Chromium : 11 vérifications et 12 tests unitaires réussis.", "Tested in a real Chromium: 11 checks and 12 unit tests passing."),
+    links: [{ label: "GitHub", href: "https://github.com/Said-MHD/web_prjt" }],
+  },
+  {
+    id: "saidpendu", cat: "tools", year: "2026", madeAt: "Personnel", private: true,
+    title: "SaïdPendu",
+    kind: t("Jeu en C · Terminal", "C game · Terminal"),
+    oneLiner: t("Le jeu du pendu en C : trois niveaux, mode deux joueurs et meilleur score sauvegardé.", "Hangman in C: three levels, two-player mode and a saved high score."),
+    stack: ["C11", "Makefile", "zig cc"],
+    metrics: [
+      { v: "27", l: t("tests", "tests") },
+      { v: "196", l: t("mots", "words") },
+      { v: "0", l: t("avertissement du compilateur", "compiler warnings") },
+    ],
+    challenge: t("Écrire un C propre, testé et portable, qui compile sans aucun avertissement sur Windows et Linux.", "Write clean, tested, portable C that compiles with zero warnings on Windows and Linux."),
+    role: t("Conception et développement complet.", "End-to-end design and development."),
+    decisions: [
+      t("Modules séparés : jeu, dictionnaire, affichage, score.", "Separate modules: game, dictionary, display, score."),
+      t("Compilation stricte : tout avertissement est une erreur.", "Strict build: every warning is an error."),
+      t("Dictionnaire dans un fichier texte, modifiable sans recompiler.", "Dictionary in a text file, editable without recompiling."),
+    ],
+    result: t("27 tests réussis, partie complète jouée, version Linux compilée depuis Windows.", "27 tests passing, a full game played, Linux build cross-compiled from Windows."),
+    links: [],
+  },
+  {
+    id: "github-bot", cat: "tools", year: "2026", madeAt: "Personnel", title: "GitHub Workflow Bot",
     kind: t("Outil développeur · CLI", "Developer tooling · CLI"),
     oneLiner: t("Génère un squelette de projet Python, propose des messages de commit et les commandes Git exactes.", "Generates a Python project skeleton, suggests commit messages and the exact Git commands."),
     stack: ["Python", "Conventional Commits", "CLI"],
@@ -95,29 +158,38 @@ export const projects: Project[] = [
     links: [{ label: "GitHub", href: "https://github.com/Said-MHD/github-bot" }],
   },
   {
-    id: "wakkel", year: "2023", madeAt: "ESPRIT", title: "Wakkel Food",
+    id: "wakkel", cat: "web", year: "2023", madeAt: "ESPRIT", title: "Wakkel Food",
     kind: t("Application web dynamique", "Dynamic web application"),
     oneLiner: t("Plateforme de restauration avec espace d'administration et système de réservation.", "Restaurant platform with an admin panel and a booking system."),
     stack: ["Symfony", "PHP", "Twig", "MySQL", "JavaScript"],
-    metrics: [], challenge: t("Gérer menus, réservations et administration dans une seule application.", "Handle menus, bookings and administration in one app."),
-    role: t("Conception de la base relationnelle et logique backend.", "Relational database design and backend logic."),
-    decisions: [t("Modèle relationnel normalisé et panneau d'administration dédié.", "Normalized relational model and a dedicated admin panel.")],
+    metrics: [{ v: "633", l: t("fichiers suivis (au lieu de 39 601)", "tracked files (down from 39,601)") }],
+    challenge: t("Gérer menus, réservations, commandes et administration dans une seule application.", "Handle menus, bookings, orders and administration in one app."),
+    role: t("Module Commandes : CRUD, export PDF, statistiques, recherche, tri et pagination. Base relationnelle et logique backend.", "Orders module: CRUD, PDF export, statistics, search, sorting and pagination. Relational database and backend logic."),
+    decisions: [
+      t("Modèle relationnel normalisé et panneau d'administration dédié.", "Normalized relational model and a dedicated admin panel."),
+      t("Dépôt assaini : dépendances et fichiers générés sortis du suivi, secret de l'application retiré.", "Repository cleaned: dependencies and generated files untracked, app secret removed."),
+    ],
     result: t("Projet académique livré en équipe.", "Academic team project, delivered."),
     links: [{ label: "GitHub", href: "https://github.com/Said-MHD/Wakkel_Food" }],
   },
   {
-    id: "pidev", year: "2024", madeAt: "ESPRIT", title: "PiDev · Web & Desktop",
+    id: "pidev", cat: "web", year: "2024", madeAt: "ESPRIT", title: "PiDev · Web & Desktop",
     kind: t("Système de gestion multi-plateforme", "Multi-platform management system"),
     oneLiner: t("Système de gestion web et bureau avec tableaux de bord statistiques et recherche intelligente.", "Web and desktop management system with statistical dashboards and smart search."),
-    stack: ["Java", "JavaFX", "Symfony", "MySQL"],
-    metrics: [], challenge: t("Offrir les mêmes données sur le web et sur le bureau.", "Serve the same data on web and desktop."),
+    stack: ["Java", "JavaFX", "Symfony", "MySQL", "JUnit 5", "Maven"],
+    metrics: [{ v: "15", l: t("tests JUnit", "JUnit tests") }, { v: "9", l: t("défauts corrigés", "bugs fixed") }],
+    challenge: t("Offrir les mêmes données sur le web et sur le bureau.", "Serve the same data on web and desktop."),
     role: t("Tableaux de bord, visualisation et modèles de données.", "Dashboards, visualization and data models."),
-    decisions: [t("Base partagée entre client web et client JavaFX.", "Shared database between web and JavaFX clients.")],
-    result: t("Projet intégré ESPRIT livré.", "ESPRIT integrated project, delivered."),
+    decisions: [
+      t("Base partagée entre client web et client JavaFX.", "Shared database between web and JavaFX clients."),
+      t("Requêtes préparées partout : plus d'injection SQL possible.", "Prepared statements everywhere: no more SQL injection."),
+      t("Identifiants de la base sortis du code, validation des saisies testée.", "Database credentials moved out of the code, input validation tested."),
+    ],
+    result: t("Livré à ESPRIT, puis repris : recherche, filtre par statut, statistiques, script SQL et 15 tests JUnit.", "Delivered at ESPRIT, then reworked: search, status filter, statistics, SQL script and 15 JUnit tests."),
     links: [{ label: "GitHub", href: "https://github.com/Said-MHD/PiDev-javaFx" }],
   },
   {
-    id: "organizer", year: "2026", madeAt: "Personnel", title: "Smart File Organizer",
+    id: "organizer", cat: "tools", year: "2026", madeAt: "Personnel", title: "Smart File Organizer",
     kind: t("Automatisation · CLI", "Automation · CLI"),
     oneLiner: t("Range automatiquement un dossier en désordre par catégories, sans écraser de doublon.", "Automatically sorts a messy folder into categories, duplicate-safe."),
     stack: ["Python"], metrics: [],
